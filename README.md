@@ -28,7 +28,7 @@ Les paquets sont produits par GitHub Actions, dans les artefacts de chaque exéc
 Debian, Ubuntu et dérivés :
 
 ```bash
-sudo apt install ./black-lux.deb
+sudo apt install "./Black LUX_0.1.0_amd64.deb"
 ```
 
 Windows : lancez l'installateur `.exe`.
