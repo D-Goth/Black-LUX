@@ -17,7 +17,8 @@ Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, f
 - **Aperçu côte à côte** pour Markdown, HTML et SVG, sans exécution de script.
 - **Rechercher et remplacer** dans un fichier ou dans tout un dossier, avec expressions régulières.
 - **Versions précédentes** : les 20 dernières de chaque fichier sont conservées à l'enregistrement.
-- **Session restaurée**, y compris les modifications non enregistrées.
+- **Session restaurée** : onglets, fichiers non enregistrés, taille et position de la fenêtre. Un onglet fermé par erreur se rouvre avec `Ctrl+Maj+T`.
+- **Association de fichiers** : proposé dans « Ouvrir avec » pour les types pris en charge, et choix de l'application par défaut depuis **Options**.
 - **Encodages respectés** : UTF-8, UTF-16, Windows-1252, fins de ligne LF et CRLF.
 - **Thèmes personnalisables** : couleurs, gras, italique et police du code, à partager dans un fichier `.luxtheme`. D'autres thèmes sont dans le dossier [themes](themes).
 - **Apparence** : 4 thèmes, fonds d'écran ou image personnelle, teinte et flou réglables. Le verre se désactive.
@@ -46,6 +47,7 @@ En ligne de commande : `black-lux fichier.conf` ou `black-lux dossier/`.
 | `Ctrl+P` | Fichiers et commandes |
 | `Ctrl+O`, `Ctrl+Maj+O` | Ouvrir des fichiers, un dossier |
 | `Ctrl+S`, `Ctrl+Maj+S` | Enregistrer, enregistrer sous |
+| `Ctrl+Maj+T` | Rouvrir l'onglet fermé |
 | `Ctrl+F` | Rechercher et remplacer |
 | `Ctrl+Maj+F` | Rechercher et remplacer dans le dossier |
 | `Ctrl+E` | Aperçu côte à côte |

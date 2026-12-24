@@ -48,8 +48,12 @@ fn evaluer(p: Publication, actuelle: &str, installable: bool) -> Option<Nouveaut
 }
 
 // [MAJ-03]
-fn installable(app: &AppHandle) -> bool {
+pub fn installee() -> bool {
     use tauri::utils::{config::BundleType, platform::bundle_type};
+    matches!(bundle_type(), Some(BundleType::Deb | BundleType::Nsis))
+}
+
+fn installable(app: &AppHandle) -> bool {
     let signee = app
         .config()
         .plugins
@@ -58,7 +62,7 @@ fn installable(app: &AppHandle) -> bool {
         .and_then(|u| u.get("pubkey"))
         .and_then(|c| c.as_str())
         .is_some_and(|c| !c.is_empty());
-    signee && matches!(bundle_type(), Some(BundleType::Deb | BundleType::Nsis))
+    signee && installee()
 }
 
 // [MAJ-04]

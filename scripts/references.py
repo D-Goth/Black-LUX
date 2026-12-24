@@ -13,6 +13,7 @@ def codes():
     trouves = {}
     fichiers = sorted((RACINE / "src-tauri" / "src").glob("*.rs"))
     fichiers += sorted(p for p in (RACINE / "web").iterdir() if p.suffix in {".js", ".css"})
+    fichiers += sorted((RACINE / "scripts").glob("*.mjs"))
     for fichier in fichiers:
         lignes = fichier.read_text(encoding="utf-8").splitlines()
         for i, ligne in enumerate(lignes):
@@ -40,7 +41,7 @@ def generer():
         if code[:3] != module:
             module = code[:3]
             sortie.append(f"## {module}\n")
-        langue = {".rs": "rust", ".js": "js"}.get(pathlib.Path(fichier).suffix, "css")
+        langue = {".rs": "rust", ".js": "js", ".mjs": "js"}.get(pathlib.Path(fichier).suffix, "css")
         sortie.append(f"### {code}\n\n{connues.get(code, PLACEHOLDER)}\n\n`{fichier}`\n\n```{langue}\n{extrait}\n```\n")
     return "\n".join(sortie)
 

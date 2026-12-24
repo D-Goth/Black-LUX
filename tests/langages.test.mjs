@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LANGAGES, deviner } from "../web/langages.js";
+import { actuel, generer } from "../scripts/associations.mjs";
 import { genre } from "../web/apercu.js";
 
 test("devine le langage selon le nom, le dossier ou l'interprète", () => {
@@ -77,4 +78,8 @@ test("AnTT reconnaît commentaires et mots entourés de symboles", () => {
   assert.equal(v["-- note"], "comment");
   assert.equal(v["let"], "keyword");
   assert.equal(v["{- bloc {- interne -} fin -}"], "comment");
+});
+
+test("les associations de l'installateur suivent la liste des langages", async () => {
+  assert.equal(await actuel(), generer(), "lancez node scripts/associations.mjs");
 });

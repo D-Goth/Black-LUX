@@ -33,6 +33,7 @@ pub struct Depart {
     ouverts: Ouvertures,
     demandes: Ouvertures,
     version: &'static str,
+    systeme: &'static str,
 }
 
 // [CMD-01]
@@ -49,6 +50,7 @@ pub async fn demarrer(
         ouverts: acces.liste(),
         demandes,
         version: crate::maj::VERSION,
+        systeme: std::env::consts::OS,
     })
 }
 
@@ -345,4 +347,10 @@ pub async fn exporter_theme(
 #[tauri::command]
 pub fn imprimer(fenetre: tauri::WebviewWindow) -> Resultat<()> {
     Ok(fenetre.print()?)
+}
+
+// [CMD-16]
+#[tauri::command]
+pub async fn rouvrir_fichier(acces: State<'_, Acces>, chemin: PathBuf) -> Resultat<()> {
+    acces.rouvrir(&chemin)
 }

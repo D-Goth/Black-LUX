@@ -45,6 +45,7 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
+        "installerHooks": "associations.nsh",
         "languages": [
           "French",
           "English"

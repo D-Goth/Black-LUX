@@ -1,4 +1,5 @@
 mod acces;
+mod associations;
 mod commandes;
 mod encodage;
 mod erreurs;
@@ -18,8 +19,20 @@ use std::sync::PoisonError;
 use tauri::{
     AppHandle, DragDropEvent, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 use themes::Collection;
 use versions::Versions;
+
+// [APP-07]
+fn retenu() -> StateFlags {
+    StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED
+}
+
+#[tauri::command]
+fn garder_fenetre(app: AppHandle) -> erreurs::Resultat<()> {
+    app.save_window_state(retenu())
+        .map_err(|e| erreurs::Erreur::Systeme(e.to_string()))
+}
 
 const FENETRE: &str = "principale";
 
@@ -62,6 +75,12 @@ pub fn lancer() -> tauri::Result<()> {
             ouvrir(app, &arguments(args, Path::new(&dossier)));
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(retenu())
+                .with_filename("fenetre.json")
+                .build(),
+        )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let config = app.path().app_config_dir()?;
@@ -123,6 +142,9 @@ pub fn lancer() -> tauri::Result<()> {
             commandes::importer_themes,
             commandes::exporter_theme,
             commandes::imprimer,
+            commandes::rouvrir_fichier,
+            garder_fenetre,
+            associations::associer,
             maj::verifier_maj,
             maj::installer_maj,
             maj::ouvrir_lien,
