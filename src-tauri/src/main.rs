@@ -6,7 +6,7 @@ fn main() -> ExitCode {
     match black_lux::lancer() {
         Ok(()) => ExitCode::SUCCESS,
         Err(erreur) => {
-            eprintln!("Black LUX : {erreur}");
+            eprintln!("Black L.U.X. : {erreur}");
             ExitCode::FAILURE
         }
     }

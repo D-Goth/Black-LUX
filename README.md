@@ -1,19 +1,19 @@
 <img src="src-tauri/icons/128x128@2x.png" alt="" width="128">
 
-# Black LUX
+# Black L.U.X.
 
-**Black L.U.X. : Lightweight Universal teXt editor**
+**Lightweight Universal teXt editor**
 
 Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, fond d'écran et verre fumé. Il montre et il édite, il n'exécute rien : ce n'est pas un IDE.
 
-![Fenêtre principale de Black LUX](docs/apercu.png)
+![Fenêtre principale de Black L.U.X.](docs/apercu.png)
 
 > Version 0.1, en développement. Gardez une copie de vos fichiers importants.
 
 ## Fonctions
 
 - **Dossiers à gauche, fichiers en haut** : seuls les fichiers du dossier choisi sont en onglets.
-- **28 langages**, dont Apache (`.htaccess`), Nginx, systemd, Bash, SQL, PHP, Rust et Python.
+- **137 langages** : ceux de Notepad++, plus Apache (`.htaccess`), Nginx, systemd, journaux, Zig, Kotlin, Terraform, Rattle et d'autres.
 - **Aperçu côte à côte** pour Markdown, HTML et SVG, sans exécution de script.
 - **Rechercher et remplacer**, avec expressions régulières.
 - **Versions précédentes** : les 20 dernières de chaque fichier sont conservées à l'enregistrement.

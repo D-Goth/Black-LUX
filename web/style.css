@@ -86,9 +86,10 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 #duo{flex:1;display:flex;overflow:hidden}
 #edition{flex:1 1 0;background:color-mix(in srgb,var(--tint) var(--code),transparent);position:relative;overflow:hidden}
 #code{position:absolute;inset:0;user-select:text;-webkit-user-select:text}
-#poignee{flex:none;width:9px;cursor:col-resize;display:grid;place-items:center;touch-action:none;background:color-mix(in srgb,var(--tint) var(--code),transparent)}
-#poignee::after{content:"";width:3px;height:44px;border-radius:3px;background:color-mix(in srgb,var(--ink) 30%,transparent)}
-#poignee:hover::after,#poignee:focus-visible::after{background:var(--acc)}
+#poignee{flex:none;width:14px;cursor:col-resize;display:grid;place-items:center;touch-action:none;border:solid color-mix(in srgb,var(--ink) 26%,transparent);border-width:0 1px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+#poignee::after{content:"";width:4px;height:52px;border-radius:4px;background:color-mix(in srgb,var(--ink) 55%,transparent)}
+#poignee:hover,#poignee:focus-visible,.glisse #poignee{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+#poignee:hover::after,#poignee:focus-visible::after,.glisse #poignee::after{background:var(--acc)}
 #vitre{flex:0 0 var(--partage);width:0;height:100%;border:0;background:color-mix(in srgb,var(--tint) var(--code),transparent)}
 .glisse #vitre,.glisse #edition{pointer-events:none}
 #vide{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;color:var(--soft)}
@@ -97,7 +98,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 /* [STY-06] */
 .cm-editor{height:100%;background:none}
 .cm-editor.cm-focused{outline:none}
-.cm-editor .cm-scroller{font:var(--fs)/1.6 "JetBrains Mono",Consolas,monospace;overflow:auto}
+.cm-editor .cm-scroller{font:var(--fs)/1.6 "JetBrains Mono",Consolas,monospace;font-variant-ligatures:none;overflow:auto}
 .cm-editor .cm-content{padding:12px 0;caret-color:var(--acc)}
 .cm-editor .cm-gutters{background:none;border:0;color:color-mix(in srgb,var(--ink) 48%,transparent);padding-left:6px}
 .cm-editor .cm-activeLineGutter{background:none;color:var(--acc)}

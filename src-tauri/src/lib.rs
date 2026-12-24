@@ -76,7 +76,7 @@ pub fn lancer() -> tauri::Result<()> {
                 fond: donnees.join("fond.jpg"),
             });
             WebviewWindowBuilder::new(app, FENETRE, WebviewUrl::default())
-                .title("Black LUX")
+                .title("Black L.U.X.")
                 .inner_size(1180.0, 760.0)
                 .min_inner_size(420.0, 320.0)
                 .decorations(false)

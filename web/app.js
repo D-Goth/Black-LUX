@@ -527,7 +527,7 @@ function peindre() {
   etatBarre();
   rendu();
   const d = D();
-  fenetre.setTitle(d ? `${d.nom} · Black LUX` : "Black LUX").catch(() => {});
+  fenetre.setTitle(d ? `${d.nom} · Black L.U.X.` : "Black L.U.X.").catch(() => {});
   garder();
 }
 let differe;

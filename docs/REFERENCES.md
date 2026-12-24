@@ -357,6 +357,68 @@ Contenu à écrire : texte, encodage et fins de ligne, validés dès leur arriv�
 pub struct Ecrit {
 ```
 
+## DEF
+
+### DEF-01
+
+Rattle, le langage à preuves d'Anthropic proche de Rust : contrats (`requires`, `ensures`), blocs `ghost`, attributs. Extension `.rt`.
+
+`web/definitions.js`
+
+```js
+export const rattle = g({
+```
+
+### DEF-02
+
+AnTT, le langage de preuve qui accompagne Rattle. Mots-clés repris de la grammaire officielle. Extension `.antt`.
+
+`web/definitions.js`
+
+```js
+export const antt = g({
+```
+
+### DEF-03
+
+Journaux système et web : dates, adresses IP, niveaux d'erreur.
+
+`web/definitions.js`
+
+```js
+export const journal = g({
+```
+
+### DEF-04
+
+Formats système et fichiers techniques : Makefile, Batch, registre Windows, cron, fichiers HEX.
+
+`web/definitions.js`
+
+```js
+export const makefile = g({
+```
+
+### DEF-05
+
+Langages de Notepad++ absents de CodeMirror.
+
+`web/definitions.js`
+
+```js
+export const assembleur = g({
+```
+
+### DEF-06
+
+Langages récents absents de CodeMirror.
+
+`web/definitions.js`
+
+```js
+export const zig = g({ ligne: ["//", "\\\\"], extras: [[/@\w+/, "macroName"], [/[ui]\d+\b/, "typeName"]], mots
+```
+
 ## DOC
 
 ### DOC-01
@@ -655,6 +717,38 @@ Calcule le flou une seule fois, sur une image réduite, pour ne rien coûter pen
 export function flou(cle, rayon) {
 ```
 
+## GEN
+
+### GEN-01
+
+Fabrique de coloration : décrit un langage par ses commentaires, chaînes, mots-clés et motifs propres.
+
+`web/generique.js`
+
+```js
+export function generique({ ligne = [], blocs = [], chaines = `"'`, mots = "", types = "", atomes = "", foncti
+```
+
+### GEN-02
+
+Suit un commentaire ou une chaîne sur plusieurs lignes, imbriqués ou non.
+
+`web/generique.js`
+
+```js
+const fermer = (flux, etat) => {
+```
+
+### GEN-03
+
+Découpe une ligne en éléments colorés. Avance toujours d'au moins un caractère.
+
+`web/generique.js`
+
+```js
+token(flux, etat) {
+```
+
 ## LNG
 
 ### LNG-01
@@ -674,7 +768,7 @@ Langages pris en charge, extensions et couleur de repère.
 `web/langages.js`
 
 ```js
-export const LANGAGES = [
+const js = () => javascript({ jsx: true });
 ```
 
 ### LNG-03

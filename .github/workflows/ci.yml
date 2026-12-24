@@ -26,6 +26,7 @@ jobs:
           - systeme: windows-latest
             paquet: nsis
     runs-on: ${{ matrix.systeme }}
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
@@ -40,8 +41,12 @@ jobs:
       - name: Bibliothèques Linux
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev patchelf
+          for essai in 1 2 3; do
+            sudo timeout 90 apt-get -o Acquire::http::Timeout=20 update &&
+              sudo timeout 240 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev patchelf && exit 0
+            sleep 10
+          done
+          exit 1
       - name: Rust
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
