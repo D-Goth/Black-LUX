@@ -55,6 +55,16 @@ Oublie un dossier ou un fichier fermé : il n'est plus lisible ensuite.
 pub fn retirer(&self, chemin: &Path) -> Resultat<()> {
 ```
 
+### ACC-06
+
+Autorise de nouveau un fichier que l'utilisateur vient de fermer, et aucun autre.
+
+`src-tauri/src/acces.rs`
+
+```rust
+pub fn rouvrir(&self, chemin: &Path) -> Resultat<()> {
+```
+
 ## AFF
 
 ### AFF-01
@@ -191,6 +201,16 @@ Démarrage de l'interface : polices, réglages, dossiers, puis reprise de la ses
 async function demarrer() {
 ```
 
+### APP-07
+
+Taille, position et agrandissement de la fenêtre, gardés d'un lancement à l'autre.
+
+`src-tauri/src/lib.rs`
+
+```rust
+fn retenu() -> StateFlags {
+```
+
 ## ARB
 
 ### ARB-01
@@ -211,6 +231,40 @@ Déplie l'arborescence jusqu'au dossier de la session précédente.
 
 ```js
 async function reveler(chemin) {
+```
+
+## ASC
+
+### ASC-01
+
+Génère les inscriptions au registre de Windows à partir de la liste des langages. Les types exécutables sont exclus.
+
+`scripts/associations.mjs`
+
+```js
+export function generer() {
+```
+
+## ASS
+
+### ASS-01
+
+Types de fichiers associés sous Linux.
+
+`src-tauri/src/associations.rs`
+
+```rust
+const TYPES: &[&str] = &[
+```
+
+### ASS-02
+
+Ouvre le choix des applications par défaut de Windows, ou fait l'association sous Linux.
+
+`src-tauri/src/associations.rs`
+
+```rust
+pub async fn associer() -> Resultat<String> {
 ```
 
 ## ATE
@@ -447,6 +501,16 @@ Ouvre la boîte d'impression du système.
 
 ```rust
 pub fn imprimer(fenetre: tauri::WebviewWindow) -> Resultat<()> {
+```
+
+### CMD-16
+
+Rouvre un fichier fermé pendant la session.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn rouvrir_fichier(acces: State<'_, Acces>, chemin: PathBuf) -> Resultat<()> {
 ```
 
 ## DEF
@@ -703,6 +767,16 @@ Question posée à l'utilisateur, notamment avant de fermer un document modifié
 
 ```js
 let reponse = null;
+```
+
+### FER-02
+
+Retient les vingt derniers onglets fermés, modifications comprises, pour les rouvrir.
+
+`web/app.js`
+
+```js
+const fermes = [];
 ```
 
 ## FIC
@@ -976,7 +1050,7 @@ Une copie s'installe toute seule si elle vient du `.deb` ou de l'installateur Wi
 `src-tauri/src/maj.rs`
 
 ```rust
-fn installable(app: &AppHandle) -> bool {
+pub fn installee() -> bool {
 ```
 
 ### MAJ-04

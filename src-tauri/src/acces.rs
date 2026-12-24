@@ -15,6 +15,7 @@ pub struct Droits {
 
 pub struct Acces {
     droits: Mutex<Droits>,
+    fermes: Mutex<BTreeSet<PathBuf>>,
     registre: PathBuf,
 }
 
@@ -32,6 +33,7 @@ impl Acces {
         droits.fichiers.retain(|f| f.is_file());
         Self {
             droits: Mutex::new(droits),
+            fermes: Mutex::default(),
             registre,
         }
     }
@@ -79,8 +81,22 @@ impl Acces {
     pub fn retirer(&self, chemin: &Path) -> Resultat<()> {
         let mut droits = self.droits();
         droits.dossiers.remove(chemin);
-        droits.fichiers.remove(chemin);
+        if droits.fichiers.remove(chemin) {
+            self.fermes().insert(chemin.to_path_buf());
+        }
         stockage::ecrire_json(&self.registre, &*droits)
+    }
+
+    fn fermes(&self) -> MutexGuard<'_, BTreeSet<PathBuf>> {
+        self.fermes.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    // [ACC-06]
+    pub fn rouvrir(&self, chemin: &Path) -> Resultat<()> {
+        if !self.fermes().remove(chemin) {
+            return Err(Erreur::AccesRefuse);
+        }
+        self.autoriser(&[chemin.to_path_buf()]).map(|_| ())
     }
 
     pub fn liste(&self) -> Ouvertures {
@@ -150,6 +166,19 @@ mod tests {
             acces.verifier(&base.join("ouvert/lien")),
             Err(Erreur::AccesRefuse)
         ));
+    }
+
+    #[test]
+    fn ne_rouvre_que_ce_qui_a_ete_ferme() {
+        let (_t, acces, base) = decor();
+        let f = base.join("ouvert/a.txt");
+        assert!(acces.rouvrir(&f).is_err());
+        acces.autoriser(std::slice::from_ref(&f)).unwrap();
+        acces.retirer(&f).unwrap();
+        assert!(acces.verifier(&f).is_err());
+        acces.rouvrir(&f).unwrap();
+        assert!(acces.verifier(&f).is_ok());
+        assert!(acces.rouvrir(&base.join("secret.txt")).is_err());
     }
 
     #[test]

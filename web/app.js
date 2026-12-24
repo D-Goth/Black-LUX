@@ -219,7 +219,7 @@ async function choisir(n) {
     }
     return (connu ?? creerDoc({ chemin: f.chemin, nom: f.nom, groupe: n.chemin })).id;
   });
-  const autres = onglets(n.chemin).filter((i) => !ids.includes(i) && docs.has(i) && docs.get(i).etat);
+  const autres = onglets(n.chemin).filter((i) => !ids.includes(i) && docs.has(i) && (docs.get(i).etat || !docs.get(i).chemin || docs.get(i).brouillon != null));
   ordre.set(n.chemin, [...ids, ...autres]);
   if (n.fichiers.length > PLAFOND_ONGLETS) dire(`${n.fichiers.length} fichiers dans ce dossier : les ${PLAFOND_ONGLETS} premiers sont en onglets, les autres par Ctrl+P.`, 6000);
   const l = onglets(n.chemin);
@@ -336,6 +336,26 @@ async function surveiller() {
   }
 }
 
+// [FER-02]
+const fermes = [];
+function retenir(d) {
+  const e = etatDe(d);
+  if (!d.chemin && !e?.doc.length) return;
+  fermes.push({ chemin: d.chemin, nom: d.nom, groupe: d.groupe, encodage: d.encodage, fins: d.fins, empreinte: d.empreinte, langage: d.langage, curseur: e?.selection.main.head ?? 0, brouillon: modifie(d) || !d.chemin ? (e?.doc.toString() ?? d.brouillon) : null });
+  if (fermes.length > 20) fermes.shift();
+}
+async function rouvrir() {
+  const f = fermes.pop();
+  if (!f) return dire("Aucun onglet fermé à rouvrir.");
+  if (f.chemin && f.groupe === LIBRE) await appeler("rouvrir_fichier", { chemin: f.chemin });
+  const connu = docs.get(parChemin.get(f.chemin));
+  if (connu?.etat) return activer(connu.id);
+  if (connu) detruire(connu);
+  const d = creerDoc(f);
+  montrerOnglet(d);
+  return activer(d.id);
+}
+
 // [ENR-03]
 async function versions() {
   const d = D();
@@ -379,6 +399,7 @@ async function fermerOnglet(id) {
   if (!d || !(await liberer(d)) || !docs.has(id)) return;
   const l = onglets(d.groupe);
   const rang = l.indexOf(id);
+  retenir(d);
   const etait = id === actif;
   if (etait) actif = null;
   detruire(d);
@@ -405,7 +426,7 @@ async function garderMaintenant() {
   clearTimeout(gardeur);
   if (!pret) return true;
   ranger();
-  const liste = [...docs.values()].filter((d) => modifie(d) || d.id === actif || d.groupe === LIBRE);
+  const liste = [...docs.values()].filter((d) => d.etat || d.brouillon != null || !d.chemin || d.id === actif || d.groupe === LIBRE);
   const session = {
     dossier: courant,
     actif: liste.findIndex((d) => d.id === actif),
@@ -413,6 +434,7 @@ async function garderMaintenant() {
       chemin: d.chemin, nom: d.nom, groupe: d.groupe, encodage: d.encodage, fins: d.fins, empreinte: d.empreinte, langage: d.langage.nom,
       brouillon: modifie(d) || !d.chemin ? (d.etat ? d.etat.doc.toString() : d.brouillon) : null,
       curseur: d.etat ? d.etat.selection.main.head : d.curseur,
+      dernier: dernier.get(d.groupe) === d.id,
     })),
   };
   if (session.actif < 0) session.actif = null;
@@ -429,6 +451,7 @@ async function quitter() {
     const choix = await demander("La session n'a pas pu être gardée. Les modifications non enregistrées seront perdues.", [["annuler", "Annuler"], ["quitter", "Quitter quand même"]], true);
     if (choix !== "quitter") return;
   }
+  await invoke("garder_fenetre").catch(() => {});
   await fenetre.destroy();
 }
 
@@ -781,6 +804,10 @@ async function installerMaj() {
   boutons.forEach((b) => (b.disabled = false));
   $("mpart").hidden = true;
 }
+$("fassocier").onclick = async () => {
+  const suite = await appeler("associer");
+  if (suite) dire(suite, 7000);
+};
 $("mverifier").onclick = () => verifierMaj(false);
 $("minstaller").onclick = installerMaj;
 $("mvoir").onclick = () => appeler("ouvrir_lien", { adresse: nouveaute.adresse });
@@ -944,6 +971,7 @@ function commandes() {
     ["Enregistrer sous…", "Ctrl+Maj+S", () => enregistrerSous()],
     ["Versions précédentes…", "", versions],
     ["Fermer l'onglet", "Ctrl+W", () => fermerOnglet(actif)],
+    ["Rouvrir l'onglet fermé", "Ctrl+Maj+T", rouvrir],
     ["Rechercher et remplacer", "Ctrl+F", chercher],
     ["Rechercher et remplacer dans le dossier", "Ctrl+Maj+F", ouvrirFouille],
     ["Aperçu côte à côte", "Ctrl+E", basculerApercu],
@@ -1017,7 +1045,7 @@ const MENUS = {
     ["Nouveau fichier", "Ctrl+N", nouveau], ["Ouvrir des fichiers…", "Ctrl+O", ouvrirFichiers], ["Ouvrir un dossier…", "Ctrl+Maj+O", ouvrirDossier], null,
     ["Enregistrer", "Ctrl+S", () => enregistrer(), !D()], ["Enregistrer sous…", "Ctrl+Maj+S", () => enregistrerSous(), !D()], ["Tout enregistrer", "", toutEnregistrer, ![...docs.values()].some(modifie)], ["Versions précédentes…", "", versions, !D()?.chemin], null,
     ["Imprimer…", "Ctrl+Maj+I", imprimer, !D()], null,
-    ["Fermer l'onglet", "Ctrl+W", () => fermerOnglet(actif), !D()], ["Quitter", "Alt+F4", quitter],
+    ["Fermer l'onglet", "Ctrl+W", () => fermerOnglet(actif), !D()], ["Rouvrir l'onglet fermé", "Ctrl+Maj+T", rouvrir, !fermes.length], ["Quitter", "Alt+F4", quitter],
   ],
   Édition: () => {
     const non = !D();
@@ -1149,7 +1177,7 @@ function lancer(i) {
 
 // [CLV-01]
 const RACCOURCIS = {
-  "ctrl+n": nouveau, "ctrl+o": ouvrirFichiers, "ctrl+shift+o": ouvrirDossier, "ctrl+s": () => enregistrer(), "ctrl+shift+s": () => enregistrerSous(), "ctrl+w": () => fermerOnglet(actif),
+  "ctrl+n": nouveau, "ctrl+o": ouvrirFichiers, "ctrl+shift+o": ouvrirDossier, "ctrl+s": () => enregistrer(), "ctrl+shift+s": () => enregistrerSous(), "ctrl+shift+t": rouvrir, "ctrl+w": () => fermerOnglet(actif),
   "ctrl+f": chercher, "ctrl+shift+f": ouvrirFouille, "ctrl+h": chercher, "ctrl+e": basculerApercu, "ctrl+p": () => palette(), "ctrl+shift+p": () => palette(), "ctrl+b": () => regler({ lateral: !R.lateral }),
   "ctrl+shift+i": imprimer, "ctrl+,": ouvrirOptions, f11: pleinEcran, "ctrl++": () => zoomer(1), "ctrl+shift++": () => zoomer(1), "ctrl+=": () => zoomer(1), "ctrl+-": () => zoomer(-1),
   "ctrl+tab": () => tourner(1), "ctrl+shift+tab": () => tourner(-1), "ctrl+pagedown": () => tourner(1), "ctrl+pageup": () => tourner(-1),
@@ -1288,6 +1316,7 @@ async function demarrer() {
 
   const choisi = repris[s.actif];
   const cible = s.dossier && s.dossier !== LIBRE ? await reveler(s.dossier) : null;
+  repris.forEach((d, i) => d && s.onglets[i].dernier && dernier.set(d.groupe, d.id));
   if (choisi) dernier.set(choisi.groupe, choisi.id);
   if (cible) await choisir(cible);
   if (choisi && docs.has(choisi.id)) await activer(choisi.id);
@@ -1300,6 +1329,7 @@ async function demarrer() {
   });
   await listen("maj", (e) => ($("mpart").value = e.payload));
   await accueillir(depart.demandes);
+  $("faide").textContent = depart.systeme === "windows" ? "Windows vous laisse choisir, type par type, ceux qui s'ouvrent avec Black L.U.X." : "Black L.U.X. devient l'éditeur par défaut pour les fichiers texte et de code.";
   $("mversion").textContent = `Version installée : ${depart.version}`;
   if (R.majAuto) setTimeout(() => verifierMaj(true), 3000);
 }

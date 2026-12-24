@@ -9,5 +9,5 @@ Exec={{exec}} %F
 Icon={{icon}}
 Terminal=false
 Categories=Utility;TextEditor;Development;
-MimeType=text/plain;text/markdown;text/html;text/css;text/x-python;text/rust;application/json;application/xml;application/sql;application/x-php;application/x-shellscript;application/toml;application/yaml;image/svg+xml;inode/directory;
+MimeType=text/plain;text/markdown;text/html;text/css;text/javascript;text/x-csrc;text/x-c++src;text/x-chdr;text/x-c++hdr;text/x-java;text/x-go;text/x-lua;text/x-log;text/x-makefile;text/x-patch;text/csv;application/x-perl;application/x-ruby;text/x-python;text/rust;application/json;application/xml;application/sql;application/x-php;application/x-shellscript;application/toml;application/yaml;image/svg+xml;inode/directory;
 StartupWMClass=black-lux

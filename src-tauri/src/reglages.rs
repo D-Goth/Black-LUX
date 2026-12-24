@@ -92,6 +92,7 @@ pub struct Onglet {
     pub empreinte: Option<String>,
     pub langage: Option<String>,
     pub curseur: usize,
+    pub dernier: bool,
 }
 
 #[cfg(test)]

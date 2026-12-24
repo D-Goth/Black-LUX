@@ -38,7 +38,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 
 /* [STY-03] */
 #barre{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 6px 0 14px}
-#barre b{font-weight:600;font-size:15px;margin-right:8px;display:flex;align-items:center;gap:9px;white-space:nowrap;cursor:default}
+#barre b{flex:none;font-weight:600;font-size:15px;margin-right:8px;display:flex;align-items:center;gap:9px;white-space:nowrap;cursor:default}
 #barre b img{width:28px;height:28px;margin:0 -3px 0 -4px}
 #barre button{height:34px;display:flex;align-items:center;gap:7px}
 #barre .large{align-self:stretch}
