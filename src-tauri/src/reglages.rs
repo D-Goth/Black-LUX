@@ -25,6 +25,7 @@ pub struct Reglages {
     pub arbre_fichiers: bool,
     pub couleurs: BTreeMap<String, String>,
     pub classeurs: Vec<Classeur>,
+    pub langue: Option<String>,
 }
 
 // [REG-03]
@@ -65,6 +66,7 @@ impl Default for Reglages {
             arbre_fichiers: false,
             couleurs: BTreeMap::new(),
             classeurs: Vec::new(),
+            langue: None,
         }
     }
 }
@@ -89,6 +91,9 @@ impl Reglages {
         self.taille = self.taille.clamp(10, 28);
         self.partage = self.partage.clamp(20, 80);
         self.accent = self.accent.filter(|a| couleur_valide(a));
+        self.langue = self
+            .langue
+            .filter(|l| l.len() == 2 && l.bytes().all(|o| o.is_ascii_lowercase()));
         self.couleurs = self
             .couleurs
             .into_iter()
@@ -160,6 +165,21 @@ mod tests {
         assert_eq!(r.classeurs.len(), 1);
         assert_eq!(r.classeurs[0].nom, "Boulot");
         assert_eq!(r.classeurs[0].couleur, None);
+    }
+
+    #[test]
+    fn une_langue_mal_formee_revient_a_celle_du_systeme() {
+        let langue = |l: &str| {
+            Reglages {
+                langue: Some(l.into()),
+                ..Reglages::default()
+            }
+            .borner()
+            .langue
+        };
+        assert_eq!(langue("en").as_deref(), Some("en"));
+        assert_eq!(langue("../x"), None);
+        assert_eq!(langue("EN"), None);
     }
 
     #[test]

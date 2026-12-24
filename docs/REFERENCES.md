@@ -1659,6 +1659,58 @@ Traduit un thème en variables CSS.
 export const pile = (police) => `${police ? `"${police}",` : ""}"JetBrains Mono",Consolas,monospace`;
 ```
 
+## TRD
+
+### TRD-01
+
+Langues disponibles et langue active. Sans choix enregistré, la première langue du système qui est traduite est prise, sinon l'anglais. Pour ajouter une langue : créer `web/langues/xx.json` sur le modèle de `en.json`, puis l'ajouter à `LANGUES`.
+
+`web/langue.js`
+
+```js
+export const LANGUES = { fr: { nom: "Français", textes: {} }, en };
+```
+
+### TRD-02
+
+`T` traduit un texte : le texte français sert de clé, et reste affiché s'il n'a pas de traduction. `{nom}` est remplacé par sa valeur, `{n|ligne|lignes}` choisit le singulier ou le pluriel selon la langue. `touche` adapte l'écriture des raccourcis.
+
+`web/langue.js`
+
+```js
+const nombre = (n) => n.toLocaleString(locale());
+```
+
+### TRD-03
+
+Traduit les messages d'erreur envoyés par Rust, y compris ceux qui contiennent une valeur ou une autre erreur (`{0}`, `{1}`).
+
+`web/langue.js`
+
+```js
+export function traduireErreur(e) {
+```
+
+### TRD-04
+
+Relève une fois les textes, infobulles et libellés français de la page, puis les remplace à chaque changement de langue.
+
+`web/langue.js`
+
+```js
+const ATTRIBUTS = ["title", "aria-label", "placeholder"];
+```
+
+### TRD-05
+
+Applique la langue choisie dans Options à toute l'interface, sans relancer ni toucher aux fichiers ouverts.
+
+`web/app.js`
+
+```js
+let systeme = "";
+```
+
 ## VER
 
 ### VER-01

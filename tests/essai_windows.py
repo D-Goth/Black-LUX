@@ -127,7 +127,7 @@ for _ in range(5):
     vus.add(titre(h).split(" · ")[0])
     pyautogui.hotkey("ctrl", "tab")
     time.sleep(0.8)
-verifier({"a.conf", "b.txt", "sans-titre-1.txt", "sans-titre-2.txt"} <= vus, f"onglets retrouvés {sorted(vus)}")
+verifier({"a.conf", "b.txt", "untitled-1.txt", "untitled-2.txt"} <= vus, f"onglets retrouvés, en anglais sur un Windows anglais {sorted(vus)}")
 (dossier / "ajoute.md").write_text("# neuf\n")
 time.sleep(6)
 for _ in range(6):

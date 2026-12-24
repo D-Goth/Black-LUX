@@ -321,7 +321,7 @@ pub async fn importer_themes(
     let choix = app
         .dialog()
         .file()
-        .add_filter("Thèmes Black L.U.X.", &[EXTENSION])
+        .add_filter("Black L.U.X.", &[EXTENSION])
         .blocking_pick_files();
     chemins(choix).iter().map(|c| themes.importer(c)).collect()
 }
@@ -335,7 +335,7 @@ pub async fn exporter_theme(
     let choix = app
         .dialog()
         .file()
-        .add_filter("Thèmes Black L.U.X.", &[EXTENSION])
+        .add_filter("Black L.U.X.", &[EXTENSION])
         .set_file_name(format!("{id}.{EXTENSION}"))
         .blocking_save_file();
     let Some(cible) = choix.and_then(|c| c.into_path().ok()) else {

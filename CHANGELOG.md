@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.4.0 — 24 décembre 2026
+
+- Interface en français et en anglais. La langue du système est choisie au démarrage, et se change dans **Options** sans relancer.
+
 ## 0.3.0 — 24 décembre 2026
 
 - Arborescence : les fichiers peuvent s'afficher sous leur dossier (menu **Affichage**), et les dossiers dépliés sont retrouvés au démarrage.
