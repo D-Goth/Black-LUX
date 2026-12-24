@@ -2,7 +2,7 @@ import { openSearchPanel } from "./recherche.js";
 import { copyLineDown, creer, texteDe, toggleComment, trier } from "./editeur.js";
 import { LANGAGES, deviner, parNom } from "./langages.js";
 import { apercu, genre } from "./apercu.js";
-import { THEMES, couleurs } from "./themes.js";
+import { INTERFACE, PREFIXE, SYNTAXE, contraste, couleurs, essayer, estPerso, ranger as rangerThemes, themeDe, tousLesThemes } from "./themes.js";
 import { FONDS, aPerso, exporter, flou, importer, net, vignette } from "./fonds.js";
 
 const { invoke } = window.__TAURI__.core;
@@ -548,7 +548,7 @@ function peindreFond() {
 function apparence() {
   const racine = document.documentElement;
   for (const [k, v] of Object.entries(couleurs(R))) racine.style.setProperty(k, v);
-  racine.style.colorScheme = THEMES[R.theme].mode;
+  racine.style.colorScheme = themeDe(R).mode === "clair" ? "light" : "dark";
   racine.style.setProperty("--op", `${R.teinte}%`);
   racine.style.setProperty("--code", `${R.teinteCode}%`);
   racine.style.setProperty("--fs", `${R.taille}px`);
@@ -568,18 +568,19 @@ function apparence() {
   for (const k of ["verre", "retour", "numeros", "majAuto"]) $(k).checked = R[k];
   $("bretour").textContent = R.retour ? "Retour auto" : "Lignes longues";
   $("themes").replaceChildren(
-    ...Object.entries(THEMES).map(([k, t]) => {
+    ...tousLesThemes().map(([k, t]) => {
       const a = el("i", { textContent: "let " });
-      a.style.background = t.c[0];
-      a.style.color = t.c[6];
+      a.style.background = t.interface.fond;
+      a.style.color = t.syntaxe.motCle.couleur;
       const s = el("b", { textContent: '"a"' });
-      s.style.color = t.c[7];
+      s.style.color = t.syntaxe.chaine.couleur;
       a.append(s);
       const b = el("button", { onclick: () => regler({ theme: k, accent: null }) }, a, el("span", { textContent: t.nom }));
       b.setAttribute("aria-pressed", k === R.theme);
       return b;
     }),
   );
+  for (const i of ["tmodifier", "texporter", "tsupprimer"]) $(i).hidden = !estPerso(R.theme);
   for (const b of $("fonds").children) b.setAttribute("aria-pressed", b.dataset.cle === R.fond);
 }
 function vignettes() {
@@ -788,6 +789,118 @@ $("mignorer").onclick = () => {
   $("maj").hidden = true;
 };
 
+// [ATE-01]
+const idTheme = () => R.theme.slice(PREFIXE.length);
+async function chargerThemes() {
+  rangerThemes((await appeler("lister_themes")) ?? []);
+}
+async function adopter(id) {
+  await chargerThemes();
+  regler({ theme: PREFIXE + id, accent: null });
+}
+async function importerThemes() {
+  const ids = await appeler("importer_themes");
+  if (!ids?.length) return chargerThemes().then(apparence);
+  await adopter(ids.at(-1));
+  avisPolice(themeDe(R).police);
+}
+const exporterTheme = async () => (await appeler("exporter_theme", { id: idTheme() })) && dire("Thème exporté. Le fichier .luxtheme peut être partagé.");
+async function supprimerTheme() {
+  const choix = await demander(`Supprimer le thème « ${themeDe(R).nom} » ?`, [["annuler", "Annuler"], ["oui", "Supprimer"]], true);
+  if (choix !== "oui") return;
+  if ((await appeler("supprimer_theme", { id: idTheme() })) === undefined) return;
+  regler({ theme: "nuit", accent: null });
+  await chargerThemes();
+  apparence();
+}
+
+// [ATE-02]
+function policePresente(police) {
+  if (!police || police === "JetBrains Mono") return true;
+  const c = document.createElement("canvas").getContext("2d");
+  const large = (pile) => ((c.font = `72px ${pile}`), c.measureText("mmmmwwwwiiii@#0123").width);
+  return ["monospace", "serif", "sans-serif"].some((base) => large(`"${police}",${base}`) !== large(base));
+}
+const avisPolice = (police) => policePresente(police) || dire(`La police ${police} n'est pas installée sur cet ordinateur, JetBrains Mono la remplace.`, 7000);
+
+// [ATE-03]
+let atelier = null;
+function ouvrirAtelier(id) {
+  const base = structuredClone(themeDe(R));
+  const theme = { format: 1, nom: id ? base.nom : `${base.nom} (copie)`, auteur: id ? base.auteur : "", mode: base.mode, police: base.police, interface: base.interface, syntaxe: base.syntaxe };
+  if (!id && R.accent) theme.interface.accent = R.accent;
+  atelier = { id, theme };
+  $("anom").value = theme.nom;
+  $("aauteur").value = theme.auteur;
+  $("aclair").checked = theme.mode === "clair";
+  $("apolice").value = theme.police;
+  const pastille = (cible, cle, nom) => {
+    const i = el("input", { type: "color", value: cible[cle], oninput: () => ((cible[cle] = i.value), essai()) });
+    i.setAttribute("aria-label", nom);
+    return i;
+  };
+  const bascule = (cible, cle, texte, titre) => {
+    const b = el("button", { type: "button", title: titre, onclick: () => ((cible[cle] = !cible[cle]), b.setAttribute("aria-pressed", cible[cle]), essai()) }, texte);
+    b.setAttribute("aria-label", titre);
+    b.setAttribute("aria-pressed", cible[cle]);
+    return b;
+  };
+  const rangee = (cle, nom, ...reste) => {
+    const d = el("div", { className: "nuance" }, el("span", { textContent: nom }), el("small", { id: `avis-${cle}` }), ...reste);
+    return d;
+  };
+  $("ainterface").replaceChildren(...INTERFACE.map(([cle, nom]) => rangee(cle, nom, pastille(theme.interface, cle, nom))));
+  $("asyntaxe").replaceChildren(
+    ...SYNTAXE.map(([cle, nom]) => {
+      const style = theme.syntaxe[cle];
+      return rangee(cle, nom, bascule(style, "gras", el("b", { textContent: "G" }), `${nom} en gras`), bascule(style, "italique", el("i", { textContent: "I" }), `${nom} en italique`), pastille(style, "couleur", nom));
+    }),
+  );
+  $("apparence").hidden = true;
+  $("atelier").hidden = false;
+  essai();
+}
+
+// [ATE-04]
+function essai() {
+  const { theme } = atelier;
+  essayer(theme);
+  apparence();
+  rendu();
+  const { fond } = theme.interface;
+  const juger = (cle, couleur) => ($(`avis-${cle}`).textContent = contraste(couleur, fond) < 3 ? "peu lisible" : "");
+  for (const cle of ["texte", "discret", "accent"]) juger(cle, theme.interface[cle]);
+  for (const [cle] of SYNTAXE) juger(cle, theme.syntaxe[cle].couleur);
+  $("aavis").textContent = policePresente(theme.police) ? "La police n'est pas incluse dans le fichier partagé, seulement son nom." : "Cette police n'est pas installée ici : JetBrains Mono la remplace.";
+}
+function fermerAtelier() {
+  essayer(null);
+  atelier = null;
+  $("atelier").hidden = true;
+  apparence();
+  rendu();
+}
+async function garderAtelier() {
+  const { id, theme } = atelier;
+  const garde = await appeler("garder_theme", { id, theme });
+  if (!garde) return;
+  fermerAtelier();
+  await adopter(garde);
+  dire(`Thème « ${themeDe(R).nom} » enregistré.`);
+}
+$("anom").oninput = () => (atelier.theme.nom = $("anom").value);
+$("aauteur").oninput = () => (atelier.theme.auteur = $("aauteur").value);
+$("aclair").onchange = () => ((atelier.theme.mode = $("aclair").checked ? "clair" : "sombre"), essai());
+$("apolice").oninput = () => ((atelier.theme.police = $("apolice").value.replace(/[^\p{L}\p{N} _-]/gu, "").trim()), essai());
+$("aannuler").onclick = fermerAtelier;
+$("agarder").onclick = garderAtelier;
+$("tcreer").onclick = () => ouvrirAtelier(null);
+$("tmodifier").onclick = () => ouvrirAtelier(idTheme());
+$("timporter").onclick = importerThemes;
+$("texporter").onclick = exporterTheme;
+$("tsupprimer").onclick = supprimerTheme;
+$("tligne").onclick = () => appeler("ouvrir_lien", { adresse: "https://github.com/D-Goth/Black-LUX/tree/main/themes" });
+
 // [CMD-09]
 const langage = (l) => {
   const d = D();
@@ -843,7 +956,9 @@ function commandes() {
     ["Retour à la ligne automatique", "", () => regler({ retour: !R.retour })],
     ["Vérifier les mises à jour", "", () => verifierMaj(false)],
     ["Apparence…", "", () => ($("apparence").hidden = false)],
-    ...Object.entries(THEMES).map(([k, t]) => [`Thème : ${t.nom}`, "", () => regler({ theme: k, accent: null })]),
+    ["Créer un thème…", "", () => ouvrirAtelier(null)],
+    ["Importer des thèmes…", "", importerThemes],
+    ...tousLesThemes().map(([k, t]) => [`Thème : ${t.nom}`, "", () => regler({ theme: k, accent: null })]),
     ...Object.entries(FONDS).map(([k, f]) => [`Fond d'écran : ${f[0]}`, "", () => regler({ fond: k, verre: true })]),
   ];
 }
@@ -1000,6 +1115,8 @@ async function demarrer() {
   const image = await appeler("lire_fond");
   if (image?.byteLength) await importer(image).catch(() => {});
   if (R.fond === "perso" && !aPerso()) R.fond = "cretes";
+  await chargerThemes();
+  if (R.theme.startsWith(PREFIXE) && !estPerso(R.theme)) R.theme = "nuit";
   vignettes();
   apparence();
 

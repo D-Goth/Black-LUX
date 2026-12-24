@@ -5,6 +5,7 @@ use crate::fichiers::{self, Contenu, Document, Ecriture};
 use crate::recherche::{self, Cible, Requete, Tours, Trouvailles};
 use crate::reglages::{Reglages, Session};
 use crate::stockage;
+use crate::themes::{Collection, EXTENSION, Range, Theme};
 use crate::versions::{Version, Versions};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -285,4 +286,57 @@ pub fn garder_fond(lieux: State<'_, Lieux>, requete: Request<'_>) -> Resultat<()
         }
         _ => Err(Erreur::Systeme("image refusée".into())),
     }
+}
+
+// [CMD-13]
+#[tauri::command]
+pub async fn lister_themes(themes: State<'_, Collection>) -> Resultat<Vec<Range>> {
+    Ok(themes.lister())
+}
+
+#[tauri::command]
+pub async fn garder_theme(
+    themes: State<'_, Collection>,
+    id: Option<String>,
+    theme: Theme,
+) -> Resultat<String> {
+    themes.garder(id, theme)
+}
+
+#[tauri::command]
+pub async fn supprimer_theme(themes: State<'_, Collection>, id: String) -> Resultat<()> {
+    themes.supprimer(&id)
+}
+
+// [CMD-14]
+#[tauri::command]
+pub async fn importer_themes(
+    app: AppHandle,
+    themes: State<'_, Collection>,
+) -> Resultat<Vec<String>> {
+    let choix = app
+        .dialog()
+        .file()
+        .add_filter("Thèmes Black L.U.X.", &[EXTENSION])
+        .blocking_pick_files();
+    chemins(choix).iter().map(|c| themes.importer(c)).collect()
+}
+
+#[tauri::command]
+pub async fn exporter_theme(
+    app: AppHandle,
+    themes: State<'_, Collection>,
+    id: String,
+) -> Resultat<bool> {
+    let choix = app
+        .dialog()
+        .file()
+        .add_filter("Thèmes Black L.U.X.", &[EXTENSION])
+        .set_file_name(format!("{id}.{EXTENSION}"))
+        .blocking_save_file();
+    let Some(cible) = choix.and_then(|c| c.into_path().ok()) else {
+        return Ok(false);
+    };
+    themes.exporter(&id, &cible)?;
+    Ok(true)
 }

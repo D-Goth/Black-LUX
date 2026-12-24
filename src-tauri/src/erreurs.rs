@@ -25,6 +25,8 @@ pub enum Erreur {
     Mixtes,
     #[error("Mise à jour impossible : {0}")]
     MiseAJour(String),
+    #[error("Thème refusé : {0}")]
+    Theme(String),
     #[error("Erreur système : {0}")]
     Systeme(String),
 }

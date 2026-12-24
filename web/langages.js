@@ -149,7 +149,7 @@ export const LANGAGES = [
   { nom: "Java", ext: "java", teinte: "#c9b458", charge: java },
   { nom: "JavaScript", ext: "js mjs cjs jsx", teinte: "#e3c34b", charge: js },
   { nom: "Journal (log)", ext: "log", teinte: "#c9b458", charge: def.journal },
-  { nom: "JSON", ext: "json webmanifest geojson", teinte: "#c9a86a", charge: json },
+  { nom: "JSON", ext: "json webmanifest geojson luxtheme", teinte: "#c9a86a", charge: json },
   { nom: "JSON5", ext: "json5 jsonc", teinte: "#b98a6a", charge: js },
   { nom: "JSP", ext: "jsp", teinte: "#b98a6a", charge: html },
   { nom: "Julia", ext: "jl", teinte: "#8f7fd0", charge: flux(julia) },

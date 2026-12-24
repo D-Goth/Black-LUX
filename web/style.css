@@ -109,10 +109,29 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 #fliste mark{background:color-mix(in srgb,var(--c4) 38%,transparent);color:inherit;border-radius:3px}
 .plein #fouille{background:var(--tint)}
 
+/* [STY-09] */
+#tchoix{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#tchoix button{border:1px solid var(--line);flex:1 1 40%;height:36px}
+.volet p{color:var(--soft);font-size:13px;margin:8px 0}
+#atelier{right:10px;top:64px;width:min(360px,calc(100vw - 20px));max-height:calc(100% - 118px);overflow:auto;padding:16px;--op:92%}
+#atelier h2{font-size:14px;font-weight:600;margin:16px 0 6px}
+#atelier h2:first-child{margin-top:0}
+#atelier input[type=text]{width:100%;height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--hov)}
+#atelier label.champ{display:block;margin:8px 0}
+.nuance{display:flex;align-items:center;gap:8px;min-height:36px}
+.nuance span{flex:1}
+.nuance small{color:var(--soft);font-size:13px}
+.nuance input{width:44px;height:28px;padding:0;border:0;background:none}
+.nuance input[type=checkbox]{width:20px;height:20px;margin:0 12px;accent-color:var(--acc)}
+.nuance button{width:32px;height:30px;padding:0;border:1px solid var(--line)}
+.nuance [aria-pressed=true]{background:var(--acc);color:var(--on)}
+#apied{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#apied button{border:1px solid var(--line);height:36px}
+
 /* [STY-06] */
 .cm-editor{height:100%;background:none}
 .cm-editor.cm-focused{outline:none}
-.cm-editor .cm-scroller{font:var(--fs)/1.6 "JetBrains Mono",Consolas,monospace;font-variant-ligatures:none;overflow:auto}
+.cm-editor .cm-scroller{font:var(--fs)/1.6 var(--police);font-variant-ligatures:none;overflow:auto}
 .cm-editor .cm-content{padding:12px 0;caret-color:var(--acc)}
 .cm-editor .cm-gutters{background:none;border:0;color:color-mix(in srgb,var(--ink) 48%,transparent);padding-left:6px}
 .cm-editor .cm-activeLineGutter{background:none;color:var(--acc)}

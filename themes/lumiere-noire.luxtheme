@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "nom": "Lumière noire",
+  "auteur": "Black-Lab",
+  "mode": "sombre",
+  "police": "",
+  "interface": {
+    "fond": "#0c0a18",
+    "texte": "#ece8ff",
+    "discret": "#a79fc9",
+    "accent": "#a56bff"
+  },
+  "syntaxe": {
+    "commentaire": {
+      "couleur": "#7d75a3",
+      "gras": false,
+      "italique": true
+    },
+    "motCle": {
+      "couleur": "#c48cff",
+      "gras": true,
+      "italique": false
+    },
+    "chaine": {
+      "couleur": "#5ff2a6",
+      "gras": false,
+      "italique": false
+    },
+    "nombre": {
+      "couleur": "#ffd166",
+      "gras": false,
+      "italique": false
+    },
+    "definition": {
+      "couleur": "#56d8ff",
+      "gras": false,
+      "italique": false
+    },
+    "attribut": {
+      "couleur": "#ff7ad1",
+      "gras": false,
+      "italique": false
+    }
+  }
+}

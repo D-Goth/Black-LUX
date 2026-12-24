@@ -19,6 +19,7 @@ Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, f
 - **Versions précédentes** : les 20 dernières de chaque fichier sont conservées à l'enregistrement.
 - **Session restaurée**, y compris les modifications non enregistrées.
 - **Encodages respectés** : UTF-8, UTF-16, Windows-1252, fins de ligne LF et CRLF.
+- **Thèmes personnalisables** : couleurs, gras, italique et police du code, à partager dans un fichier `.luxtheme`. D'autres thèmes sont dans le dossier [themes](themes).
 - **Apparence** : 4 thèmes, fonds d'écran ou image personnelle, teinte et flou réglables. Le verre se désactive.
 
 ## Installation

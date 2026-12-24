@@ -46,6 +46,7 @@
 </div>
 <section id="apparence" class="verre volet" hidden aria-label="Apparence">
 <h2>Thème</h2><div class="grille" id="themes"></div>
+<div id="tchoix"><button id="tcreer">Créer un thème…</button><button id="timporter">Importer…</button><button id="tmodifier">Modifier…</button><button id="texporter">Exporter…</button><button id="tsupprimer">Supprimer</button><button id="tligne">Thèmes en ligne</button></div>
 <h2>Fond d'écran</h2><div class="grille" id="fonds"></div>
 <button id="image" class="contour">Choisir une image…</button>
 <h2>Verre</h2>
@@ -66,6 +67,19 @@
 <button id="mverifier" class="contour">Vérifier maintenant</button>
 <h2>Réinitialiser</h2>
 <button id="origine" class="contour">Rétablir l'apparence d'origine</button>
+</section>
+<section id="atelier" class="verre volet" hidden aria-label="Atelier de thème">
+<h2>Thème</h2>
+<label class="champ">Nom<input type="text" id="anom" maxlength="60" autocomplete="off"></label>
+<label class="champ">Auteur (facultatif)<input type="text" id="aauteur" maxlength="60" autocomplete="off"></label>
+<label class="nuance"><span>Thème clair</span><input type="checkbox" id="aclair"></label>
+<h2>Interface</h2><div id="ainterface"></div>
+<h2>Syntaxe</h2><div id="asyntaxe"></div>
+<h2>Police du code</h2>
+<input type="text" id="apolice" list="polices" maxlength="60" autocomplete="off" spellcheck="false" placeholder="JetBrains Mono" aria-label="Police du code">
+<datalist id="polices"><option value="Cascadia Code"><option value="Consolas"><option value="Courier New"><option value="DejaVu Sans Mono"><option value="Fira Code"><option value="Hack"><option value="IBM Plex Mono"><option value="Source Code Pro"><option value="Ubuntu Mono"></datalist>
+<p id="aavis"></p>
+<div id="apied"><button id="aannuler">Annuler</button><button id="agarder" class="fort">Enregistrer</button></div>
 </section>
 <section id="palette" class="verre volet" hidden aria-label="Commandes"><input id="pq" aria-label="Rechercher une commande" spellcheck="false" autocomplete="off"><div id="liste"></div></section>
 <section id="maj" class="verre volet" hidden aria-label="Mise à jour disponible">

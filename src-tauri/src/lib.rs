@@ -7,6 +7,7 @@ mod maj;
 mod recherche;
 mod reglages;
 mod stockage;
+mod themes;
 mod versions;
 
 use acces::{Acces, Ouvertures};
@@ -17,6 +18,7 @@ use std::sync::PoisonError;
 use tauri::{
     AppHandle, DragDropEvent, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
+use themes::Collection;
 use versions::Versions;
 
 const FENETRE: &str = "principale";
@@ -75,6 +77,7 @@ pub fn lancer() -> tauri::Result<()> {
             app.manage(attente);
             app.manage(Tours::default());
             app.manage(Versions::new(donnees.join("versions")));
+            app.manage(Collection::new(config.join("themes")));
             app.manage(Lieux {
                 reglages: config.join("reglages.json"),
                 session: donnees.join("session.json"),
@@ -113,6 +116,11 @@ pub fn lancer() -> tauri::Result<()> {
             commandes::choisir_image,
             commandes::lire_fond,
             commandes::garder_fond,
+            commandes::lister_themes,
+            commandes::garder_theme,
+            commandes::supprimer_theme,
+            commandes::importer_themes,
+            commandes::exporter_theme,
             maj::verifier_maj,
             maj::installer_maj,
             maj::ouvrir_lien,
