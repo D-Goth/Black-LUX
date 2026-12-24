@@ -23,12 +23,12 @@ Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, f
 
 ## Installation
 
-Les paquets sont produits par GitHub Actions, dans les artefacts de chaque exécution.
+Téléchargez le paquet de votre système depuis la page [Releases](https://github.com/D-Goth/Black-LUX/releases).
 
 Debian, Ubuntu et dérivés :
 
 ```bash
-sudo apt install "./Black LUX_0.1.0_amd64.deb"
+sudo apt install ./Black.LUX_*_amd64.deb
 ```
 
 Windows : lancez l'installateur `.exe`.
@@ -56,7 +56,8 @@ En ligne de commande : `black-lux fichier.conf` ou `black-lux dossier/`.
 
 ## Confidentialité et sécurité
 
-- Aucun traqueur, aucune télémétrie, aucune connexion réseau.
+- Aucun traqueur, aucune télémétrie. La seule connexion est la recherche de mises à jour sur GitHub au démarrage, sans donnée personnelle ajoutée. Elle se désactive dans **Apparence et réglages**.
+- Une mise à jour ne s'installe qu'à votre demande, et seulement si sa signature est valide. Vos réglages ne sont jamais modifiés.
 - L'application ne lit et n'écrit que dans les fichiers et dossiers que vous avez ouverts.
 - Les images distantes d'un aperçu ne sont pas chargées.
 - Les brouillons et versions précédentes sont stockés en clair dans vos données utilisateur, lisibles par votre seul compte sous Linux.
@@ -79,6 +80,8 @@ python3 scripts/references.py --check
 cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
+Publication d'une version : [docs/PUBLICATION.md](docs/PUBLICATION.md).
+
 Les codes `[MOD-NN]` des sources sont expliqués dans [docs/REFERENCES.md](docs/REFERENCES.md).
 
 ## Limites actuelles
@@ -86,7 +89,6 @@ Les codes `[MOD-NN]` des sources sont expliqués dans [docs/REFERENCES.md](docs/
 - Fichiers de 20 Mo au plus.
 - L'aperçu n'affiche pas encore les images et feuilles de style locales liées.
 - Le texte de l'aperçu ne se sélectionne pas : copiez-le depuis le code.
-- Pas encore de vérification des mises à jour.
 - La recherche dans un dossier ignore les fichiers binaires, les liens symboliques et les dossiers `.git`, `node_modules`, `target`, `vendor` et assimilés.
 
 ## Licence

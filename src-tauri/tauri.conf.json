@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Black LUX",
-  "version": "0.1.0",
   "identifier": "fr.black-lab.lux",
   "build": {
     "beforeBuildCommand": "npm run construire",
@@ -13,14 +12,24 @@
     "windows": [],
     "security": {
       "csp": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src ipc: http://ipc.localhost; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
-      "dangerousDisableAssetCspModification": ["style-src"],
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ],
       "freezePrototype": true
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "nsis"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "targets": [
+      "deb",
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
     "category": "DeveloperTool",
     "shortDescription": "Lightweight Universal teXt editor",
     "longDescription": "Éditeur de texte léger avec coloration syntaxique, aperçu côte à côte, fond d'écran et verre fumé.",
@@ -28,10 +37,30 @@
     "license": "GPL-3.0-only",
     "licenseFile": "../LICENSE",
     "linux": {
-      "deb": { "section": "editors", "desktopTemplate": "black-lux.desktop" }
+      "deb": {
+        "section": "editors",
+        "desktopTemplate": "black-lux.desktop"
+      }
     },
     "windows": {
-      "nsis": { "installMode": "currentUser", "languages": ["French", "English"] }
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "French",
+          "English"
+        ]
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": [
+        "https://github.com/D-Goth/Black-LUX/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

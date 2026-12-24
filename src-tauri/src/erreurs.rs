@@ -23,6 +23,8 @@ pub enum Erreur {
     Change,
     #[error("Ce fichier mélange plusieurs fins de ligne, il a été laissé tel quel.")]
     Mixtes,
+    #[error("Mise à jour impossible : {0}")]
+    MiseAJour(String),
     #[error("Erreur système : {0}")]
     Systeme(String),
 }
@@ -43,6 +45,27 @@ impl From<std::io::Error> for Erreur {
 impl From<tauri::Error> for Erreur {
     fn from(e: tauri::Error) -> Self {
         Self::Systeme(e.to_string())
+    }
+}
+
+impl From<reqwest::Error> for Erreur {
+    fn from(e: reqwest::Error) -> Self {
+        Self::MiseAJour(if e.is_connect() || e.is_timeout() {
+            "GitHub est injoignable.".into()
+        } else {
+            e.to_string()
+        })
+    }
+}
+
+impl From<tauri_plugin_updater::Error> for Erreur {
+    fn from(e: tauri_plugin_updater::Error) -> Self {
+        Self::MiseAJour(match e {
+            tauri_plugin_updater::Error::Minisign(_) => {
+                "la signature est invalide, rien n'a été installé.".into()
+            }
+            autre => autre.to_string(),
+        })
     }
 }
 
