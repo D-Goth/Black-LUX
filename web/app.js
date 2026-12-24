@@ -304,14 +304,21 @@ async function enregistrerSous(d = D()) {
   if (double && double !== d) detruire(double);
   if (d.chemin) parChemin.delete(d.chemin);
   ordre.set(d.groupe, onglets(d.groupe).filter((i) => i !== d.id));
-  const n = trouver(lu.dossier);
-  Object.assign(d, { chemin: lu.chemin, nom: lu.nom, groupe: classeur && (await ranger1(classeur, lu.chemin)) ? classeur.chemin : n ? n.chemin : LIBRE, ok: doc, okEncodage: d.encodage, okFins: d.fins, empreinte: lu.empreinte, lectureSeule: false });
+  Object.assign(d, { chemin: lu.chemin, nom: lu.nom, ok: doc, okEncodage: d.encodage, okFins: d.fins, empreinte: lu.empreinte, lectureSeule: false });
   parChemin.set(d.chemin, d.id);
+  const n = classeur && (await ranger1(classeur, lu.chemin)) ? classeur : await reveler(lu.dossier);
   if (n) await charger(n);
+  d.groupe = n ? n.chemin : LIBRE;
   montrerOnglet(d);
   if (d.id === actif) {
-    courant = d.groupe;
-    langage(deviner(d.chemin, doc.line(1).text));
+    if (n && n.chemin !== courant) {
+      dernier.set(n.chemin, d.id);
+      await choisir(n);
+    }
+    if (d.id === actif) {
+      courant = d.groupe;
+      langage(deviner(d.chemin, doc.line(1).text));
+    }
   }
   peindre();
   dire(`${d.nom} enregistré.`, 2200);

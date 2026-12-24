@@ -4,6 +4,7 @@
 
 - Arborescence : les fichiers peuvent s'afficher sous leur dossier (menu **Affichage**), et les dossiers dépliés sont retrouvés au démarrage.
 - Un fichier ajouté ou supprimé dans un dossier ouvert apparaît ou disparaît tout seul.
+- Un fichier enregistré dans un nouveau sous-dossier fait apparaître ce sous-dossier dans l'arborescence.
 - Création de dossiers dans Black L.U.X. pour regrouper des fichiers de n'importe où. Ils se renomment et se suppriment sans rien changer sur le disque.
 - Clic droit sur un onglet ou un fichier pour le ranger dans un de ces dossiers.
 - Clic droit sur un dossier pour lui donner une couleur, y chercher ou l'actualiser.
