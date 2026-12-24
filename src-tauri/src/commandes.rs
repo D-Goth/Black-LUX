@@ -34,6 +34,7 @@ pub struct Depart {
     demandes: Ouvertures,
     version: &'static str,
     systeme: &'static str,
+    epingles: Vec<PathBuf>,
 }
 
 // [CMD-01]
@@ -51,6 +52,7 @@ pub async fn demarrer(
         demandes,
         version: crate::maj::VERSION,
         systeme: std::env::consts::OS,
+        epingles: acces.epingles(),
     })
 }
 
@@ -353,4 +355,15 @@ pub fn imprimer(fenetre: tauri::WebviewWindow) -> Resultat<()> {
 #[tauri::command]
 pub async fn rouvrir_fichier(acces: State<'_, Acces>, chemin: PathBuf) -> Resultat<()> {
     acces.rouvrir(&chemin)
+}
+
+// [CMD-17]
+#[tauri::command]
+pub async fn epingler(acces: State<'_, Acces>, chemin: PathBuf) -> Resultat<()> {
+    acces.epingler(&chemin)
+}
+
+#[tauri::command]
+pub async fn detacher(acces: State<'_, Acces>, chemin: PathBuf) -> Resultat<()> {
+    acces.detacher(&chemin)
 }

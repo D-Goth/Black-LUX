@@ -65,6 +65,16 @@ Autorise de nouveau un fichier que l'utilisateur vient de fermer, et aucun autre
 pub fn rouvrir(&self, chemin: &Path) -> Resultat<()> {
 ```
 
+### ACC-07
+
+Garde l'accès à un fichier rangé dans un dossier de Black L.U.X., même si son dossier d'origine est fermé ou absent un moment.
+
+`src-tauri/src/acces.rs`
+
+```rust
+pub fn epingler(&self, chemin: &Path) -> Resultat<()> {
+```
+
 ## AFF
 
 ### AFF-01
@@ -74,7 +84,7 @@ Dessine l'arborescence de gauche, avec la pastille des dossiers contenant des mo
 `web/app.js`
 
 ```js
-function ligne(n, profondeur, racine) {
+const LIMITE_ARBRE = 400;
 ```
 
 ### AFF-02
@@ -233,6 +243,26 @@ Déplie l'arborescence jusqu'au dossier de la session précédente.
 async function reveler(chemin) {
 ```
 
+### ARB-03
+
+Ouvre un fichier depuis l'arborescence et rétablit les dossiers dépliés au démarrage.
+
+`web/app.js`
+
+```js
+async function ouvrirDans(n, f) {
+```
+
+### ARB-04
+
+Menu d'un dossier et choix de sa couleur. Rien ne change sur le disque.
+
+`web/app.js`
+
+```js
+const NUANCES = ["#ff5c67", "#f2a65e", "#e8c93f", "#5bb974", "#4fc0cf", "#5aa7f0", "#9a7bf0", "#e07ac0"];
+```
+
 ## ASC
 
 ### ASC-01
@@ -307,6 +337,38 @@ Applique le thème à l'essai pendant les réglages et signale les couleurs peu 
 
 ```js
 function essai() {
+```
+
+## CLA
+
+### CLA-01
+
+Dossiers créés dans Black L.U.X. : création, nom, suppression.
+
+`web/app.js`
+
+```js
+const VIRTUEL = "classeur:";
+```
+
+### CLA-02
+
+Range un fichier dans un de ces dossiers ou l'en retire, sans le déplacer sur le disque.
+
+`web/app.js`
+
+```js
+const detacher = async (chemin) => R.classeurs.some((c) => c.fichiers.includes(chemin)) || (await appeler("det
+```
+
+### CLA-03
+
+Menu d'un onglet ou d'un fichier de l'arborescence.
+
+`web/app.js`
+
+```js
+function menuFichier(e, d, f, n) {
 ```
 
 ## CLV
@@ -511,6 +573,16 @@ Rouvre un fichier fermé pendant la session.
 
 ```rust
 pub async fn rouvrir_fichier(acces: State<'_, Acces>, chemin: PathBuf) -> Resultat<()> {
+```
+
+### CMD-17
+
+Attache ou détache un fichier rangé.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn epingler(acces: State<'_, Acces>, chemin: PathBuf) -> Resultat<()> {
 ```
 
 ## DEF
@@ -1115,6 +1187,16 @@ Navigation dans les menus au clavier, à partir de F10.
 addEventListener("keydown", (e) => {
 ```
 
+### MEN-04
+
+Menu ouvert par un clic droit, gardé dans la fenêtre.
+
+`web/app.js`
+
+```js
+function derouler(e, lignes) {
+```
+
 ## MSG
 
 ### MSG-01
@@ -1275,6 +1357,16 @@ Ramène les valeurs hors limites dans un intervalle valide.
 
 ```rust
 pub fn borner(mut self) -> Self {
+```
+
+### REG-03
+
+Dossier créé dans Black L.U.X. : nom, couleur et chemins des fichiers rangés.
+
+`src-tauri/src/reglages.rs`
+
+```rust
+pub struct Classeur {
 ```
 
 ## SES
@@ -1441,6 +1533,16 @@ Mise en page pour l'impression.
 
 ```css
 #papier{display:none}
+```
+
+### STY-12
+
+Couleurs des dossiers, fichiers dans l'arborescence et saisie d'un nom.
+
+`web/style.css`
+
+```css
+.dossier.teinte>svg{color:var(--repere);fill:color-mix(in srgb,var(--repere) 38%,transparent)}
 ```
 
 ## THE

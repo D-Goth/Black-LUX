@@ -81,7 +81,24 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .pli:hover,.retirer:hover{background:var(--hov)}
 .retirer{visibility:hidden}
 .dossier:hover .retirer{visibility:visible}
+#bclasseur{height:36px;flex:none;color:var(--soft)}
 #bdossier{height:36px;flex:none}
+
+/* [STY-12] */
+.dossier.teinte>svg{color:var(--repere);fill:color-mix(in srgb,var(--repere) 38%,transparent)}
+.dossier.cree>svg{stroke-dasharray:2.6 2.2}
+.dossier .plus{flex:none;visibility:hidden;border-radius:5px;padding:0 5px;margin:-2px 0;letter-spacing:1px;color:var(--soft)}
+.dossier:hover .plus,.dossier:focus-visible .plus{visibility:visible}
+.dossier .plus:hover{background:var(--hov);color:var(--ink)}
+.dossier.fichier{padding-top:4px;padding-bottom:4px;color:var(--soft)}
+.dossier.fichier.on{color:var(--ink)}
+.dossier.reste{color:var(--soft);font-size:13px;cursor:default}
+#nuances{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:6px 10px 9px}
+#deroulant #nuances button{height:26px;padding:0;border-radius:7px;border:1px solid var(--line);justify-content:center;align-items:center}
+#deroulant #nuances button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+#nuances [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+#teinteDossier{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+#qsaisie{width:100%;height:38px;margin:0 0 16px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--hov);font-size:15px}
 
 /* [STY-05] */
 #corps{display:flex;flex-direction:column;overflow:hidden}

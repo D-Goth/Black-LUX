@@ -11,6 +11,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 pub struct Droits {
     pub dossiers: BTreeSet<PathBuf>,
     pub fichiers: BTreeSet<PathBuf>,
+    pub epingles: BTreeSet<PathBuf>,
 }
 
 pub struct Acces {
@@ -77,6 +78,25 @@ impl Acces {
         }
     }
 
+    // [ACC-07]
+    pub fn epingler(&self, chemin: &Path) -> Resultat<()> {
+        self.verifier(chemin)?;
+        let mut droits = self.droits();
+        droits.fichiers.remove(chemin);
+        droits.epingles.insert(chemin.to_path_buf());
+        stockage::ecrire_json(&self.registre, &*droits)
+    }
+
+    pub fn detacher(&self, chemin: &Path) -> Resultat<()> {
+        let mut droits = self.droits();
+        droits.epingles.remove(chemin);
+        stockage::ecrire_json(&self.registre, &*droits)
+    }
+
+    pub fn epingles(&self) -> Vec<PathBuf> {
+        self.droits().epingles.iter().cloned().collect()
+    }
+
     // [ACC-05]
     pub fn retirer(&self, chemin: &Path) -> Resultat<()> {
         let mut droits = self.droits();
@@ -109,7 +129,13 @@ impl Acces {
 }
 
 fn couvert(droits: &Droits, reel: &Path) -> bool {
-    droits.fichiers.contains(reel) || droits.dossiers.iter().any(|d| reel.starts_with(d))
+    droits.fichiers.contains(reel)
+        || droits.epingles.contains(reel)
+        || droits.dossiers.iter().any(|d| reel.starts_with(d))
+        || droits
+            .epingles
+            .iter()
+            .any(|e| dunce::canonicalize(e).is_ok_and(|e| e == reel))
 }
 
 #[cfg(test)]
@@ -179,6 +205,23 @@ mod tests {
         acces.rouvrir(&f).unwrap();
         assert!(acces.verifier(&f).is_ok());
         assert!(acces.rouvrir(&base.join("secret.txt")).is_err());
+    }
+
+    #[test]
+    fn un_fichier_range_reste_accessible_sans_son_dossier() {
+        let (_t, acces, base) = decor();
+        let f = base.join("ouvert/a.txt");
+        assert!(acces.epingler(&base.join("secret.txt")).is_err());
+        acces.autoriser(&[base.join("ouvert")]).unwrap();
+        acces.epingler(&f).unwrap();
+        acces.retirer(&base.join("ouvert")).unwrap();
+        assert!(acces.verifier(&f).is_ok());
+        fs::remove_file(&f).unwrap();
+        let relu = Acces::charger(base.join("acces.json"));
+        assert_eq!(relu.epingles(), std::slice::from_ref(&f));
+        relu.detacher(&f).unwrap();
+        fs::write(&f, "a").unwrap();
+        assert!(relu.verifier(&f).is_err());
     }
 
     #[test]

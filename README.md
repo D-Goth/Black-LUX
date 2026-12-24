@@ -12,7 +12,9 @@ Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, f
 
 ## Fonctions
 
-- **Dossiers à gauche, fichiers en haut** : seuls les fichiers du dossier choisi sont en onglets.
+- **Dossiers à gauche, fichiers en haut** : seuls les fichiers du dossier choisi sont en onglets. L'arborescence peut aussi montrer les fichiers (menu **Affichage**).
+- **Vos propres dossiers** : créez des dossiers dans Black L.U.X. pour regrouper des fichiers de n'importe où, sans rien déplacer sur le disque.
+- **Couleurs** : un clic droit sur un dossier lui donne une couleur.
 - **137 langages** : ceux de Notepad++, plus Apache (`.htaccess`), Nginx, systemd, journaux, Zig, Kotlin, Terraform, Rattle et d'autres.
 - **Aperçu côte à côte** pour Markdown, HTML et SVG, sans exécution de script.
 - **Rechercher et remplacer** dans un fichier ou dans tout un dossier, avec expressions régulières.
