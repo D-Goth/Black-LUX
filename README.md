@@ -86,8 +86,6 @@ python3 scripts/references.py --check
 cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-Publication d'une version : [docs/PUBLICATION.md](docs/PUBLICATION.md).
-
 Les codes `[MOD-NN]` des sources sont expliqués dans [docs/REFERENCES.md](docs/REFERENCES.md).
 
 ## Limites actuelles
