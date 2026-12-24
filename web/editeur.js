@@ -1,0 +1,125 @@
+import { Compartment, EditorSelection, EditorState, Text } from "@codemirror/state";
+import { EditorView, crosshairCursor, drawSelection, dropCursor, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, rectangularSelection } from "@codemirror/view";
+import { copyLineDown, defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from "@codemirror/commands";
+import { HighlightStyle, bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit, syntaxHighlighting } from "@codemirror/language";
+import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
+import { highlightSelectionMatches } from "@codemirror/search";
+import { tags as t } from "@lezer/highlight";
+import { recherche } from "./recherche.js";
+
+const retour = new Compartment();
+const numeros = new Compartment();
+const langue = new Compartment();
+const lecture = new Compartment();
+const marge = [lineNumbers(), foldGutter(), highlightActiveLineGutter()];
+
+// [EDT-01]
+const teintes = HighlightStyle.define([
+  { tag: t.comment, color: "var(--c1)", fontStyle: "italic" },
+  { tag: [t.keyword, t.tagName, t.angleBracket, t.operatorKeyword, t.modifier], color: "var(--c2)" },
+  { tag: [t.string, t.special(t.string), t.regexp, t.quote, t.inserted], color: "var(--c3)" },
+  { tag: [t.number, t.bool, t.null, t.atom, t.unit, t.color], color: "var(--c4)" },
+  { tag: [t.definition(t.variableName), t.function(t.variableName), t.function(t.propertyName), t.typeName, t.className, t.namespace, t.heading, t.link], color: "var(--c5)" },
+  { tag: [t.attributeName, t.propertyName, t.meta, t.annotation, t.macroName, t.standard(t.variableName), t.labelName, t.monospace], color: "var(--c6)" },
+  { tag: t.deleted, color: "var(--c2)" },
+  { tag: [t.heading, t.strong], fontWeight: "600" },
+  { tag: t.emphasis, fontStyle: "italic" },
+  { tag: t.strikethrough, textDecoration: "line-through" },
+]);
+
+// [EDT-02]
+const PHRASES = {
+  "Fold line": "Replier la ligne",
+  "Unfold line": "Déplier la ligne",
+  "folded code": "code replié",
+  unfold: "déplier",
+  "Control character": "Caractère de contrôle",
+  "replaced match on line $": "remplacé à la ligne $",
+  "replaced $ matches": "$ remplacements",
+  "current match": "résultat actuel",
+  "on line": "à la ligne",
+};
+
+// [EDT-03]
+export function trier(vue) {
+  const { state } = vue;
+  const s = state.selection.main;
+  const debut = state.doc.lineAt(s.from);
+  let fin = state.doc.lineAt(s.to);
+  if (fin.from === s.to && fin.number > debut.number) fin = state.doc.line(fin.number - 1);
+  const [de, a] = s.empty ? [0, state.doc.length] : [debut.from, fin.to];
+  const lignes = state.sliceDoc(de, a).split("\n");
+  const reste = s.empty && lignes.at(-1) === "" ? [lignes.pop()] : [];
+  lignes.sort((x, y) => x.localeCompare(y, "fr", { numeric: true }));
+  vue.dispatch({ changes: { from: de, to: a, insert: [...lignes, ...reste].join("\n") }, userEvent: "input" });
+  return true;
+}
+
+export { copyLineDown, toggleComment };
+
+// [EDT-04]
+export function creer({ parent, surChange, surCurseur, surDefilement }) {
+  const base = [
+    EditorState.phrases.of(PHRASES),
+    EditorState.allowMultipleSelections.of(true),
+    indentUnit.of("    "),
+    highlightSpecialChars(),
+    history(),
+    drawSelection(),
+    dropCursor(),
+    indentOnInput(),
+    bracketMatching(),
+    closeBrackets(),
+    rectangularSelection(),
+    crosshairCursor(),
+    highlightActiveLine(),
+    highlightSelectionMatches(),
+    syntaxHighlighting(teintes),
+    recherche(),
+    keymap.of([
+      { key: "Mod-:", run: toggleComment },
+      { key: "Mod-Shift-d", run: copyLineDown },
+      { key: "F9", run: trier },
+      ...closeBracketsKeymap,
+      ...defaultKeymap,
+      ...historyKeymap,
+      ...foldKeymap,
+      indentWithTab,
+    ]),
+    EditorView.updateListener.of((m) => {
+      if (m.docChanged) surChange();
+      if (m.docChanged || m.selectionSet) surCurseur();
+    }),
+    EditorView.domEventHandlers({ scroll: surDefilement }),
+  ];
+  const vue = new EditorView({ parent, state: EditorState.create({ doc: "" }) });
+
+  return {
+    vue,
+    etat(texte, langage, curseur = 0) {
+      const doc = Text.of(texte.split("\n"));
+      return EditorState.create({
+        doc,
+        selection: EditorSelection.cursor(Math.min(curseur, doc.length)),
+        extensions: [retour.of([]), numeros.of([]), lecture.of([]), langue.of(langage.charge()), base],
+      });
+    },
+    options({ r, lectureSeule }) {
+      vue.dispatch({
+        effects: [
+          retour.reconfigure(r.retour ? EditorView.lineWrapping : []),
+          numeros.reconfigure(r.numeros ? marge : []),
+          lecture.reconfigure(EditorState.readOnly.of(!!lectureSeule)),
+        ],
+      });
+    },
+    langage(l) {
+      vue.dispatch({ effects: langue.reconfigure(l.charge()) });
+    },
+    remplacer(texte) {
+      vue.dispatch({ changes: { from: 0, to: vue.state.doc.length, insert: texte }, selection: { anchor: Math.min(vue.state.selection.main.head, texte.length) } });
+    },
+  };
+}
+
+export const texteDe = (chaine) => Text.of(chaine.split("\n"));

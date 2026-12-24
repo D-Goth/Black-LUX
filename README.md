@@ -1,2 +1,89 @@
-# Black-LUX
-Black L.U.X. : Lightweight Universal teXt editor
+<img src="src-tauri/icons/128x128@2x.png" alt="" width="128">
+
+# Black LUX
+
+**Black L.U.X. : Lightweight Universal teXt editor**
+
+Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, fond d'écran et verre fumé. Il montre et il édite, il n'exécute rien : ce n'est pas un IDE.
+
+![Fenêtre principale de Black LUX](docs/apercu.png)
+
+> Version 0.1, en développement. Gardez une copie de vos fichiers importants.
+
+## Fonctions
+
+- **Dossiers à gauche, fichiers en haut** : seuls les fichiers du dossier choisi sont en onglets.
+- **28 langages**, dont Apache (`.htaccess`), Nginx, systemd, Bash, SQL, PHP, Rust et Python.
+- **Aperçu côte à côte** pour Markdown, HTML et SVG, sans exécution de script.
+- **Rechercher et remplacer**, avec expressions régulières.
+- **Versions précédentes** : les 20 dernières de chaque fichier sont conservées à l'enregistrement.
+- **Session restaurée**, y compris les modifications non enregistrées.
+- **Encodages respectés** : UTF-8, UTF-16, Windows-1252, fins de ligne LF et CRLF.
+- **Apparence** : 4 thèmes, fonds d'écran ou image personnelle, teinte et flou réglables. Le verre se désactive.
+
+## Installation
+
+Les paquets sont produits par GitHub Actions, dans les artefacts de chaque exécution.
+
+Debian, Ubuntu et dérivés :
+
+```bash
+sudo apt install ./black-lux.deb
+```
+
+Windows : lancez l'installateur `.exe`.
+
+En ligne de commande : `black-lux fichier.conf` ou `black-lux dossier/`.
+
+## Raccourcis
+
+| Touche | Action |
+|---|---|
+| `Ctrl+P` | Fichiers et commandes |
+| `Ctrl+O`, `Ctrl+Maj+O` | Ouvrir des fichiers, un dossier |
+| `Ctrl+S`, `Ctrl+Maj+S` | Enregistrer, enregistrer sous |
+| `Ctrl+F` | Rechercher et remplacer |
+| `Ctrl+E` | Aperçu côte à côte |
+| `Ctrl+B` | Afficher ou masquer les dossiers |
+| `Ctrl+:` | Commenter la ligne |
+| `Ctrl+Maj+D` | Dupliquer la ligne |
+| `F9` | Trier les lignes |
+| `Ctrl+Tab` | Onglet suivant |
+
+## Confidentialité et sécurité
+
+- Aucun traqueur, aucune télémétrie, aucune connexion réseau.
+- L'application ne lit et n'écrit que dans les fichiers et dossiers que vous avez ouverts.
+- Les images distantes d'un aperçu ne sont pas chargées.
+- Les brouillons et versions précédentes sont stockés en clair dans vos données utilisateur, lisibles par votre seul compte sous Linux.
+
+## Construire
+
+Prérequis : Rust 1.88 ou plus, Node.js 22 et les [dépendances de Tauri](https://v2.tauri.app/start/prerequisites/).
+
+```bash
+npm ci
+npm run tauri dev
+npm run tauri build
+```
+
+Vérifications :
+
+```bash
+npm test
+python3 scripts/references.py --check
+cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+Les codes `[MOD-NN]` des sources sont expliqués dans [docs/REFERENCES.md](docs/REFERENCES.md).
+
+## Limites actuelles
+
+- Fichiers de 20 Mo au plus.
+- L'aperçu n'affiche pas encore les images et feuilles de style locales liées.
+- Le texte de l'aperçu ne se sélectionne pas : copiez-le depuis le code.
+- Pas encore de recherche dans tout un dossier ni de vérification des mises à jour.
+
+## Licence
+
+[GPL-3.0](LICENSE). Polices Figtree et JetBrains Mono sous licence SIL OFL 1.1, éditeur CodeMirror sous licence MIT.

@@ -1,0 +1,870 @@
+import { openSearchPanel } from "./recherche.js";
+import { copyLineDown, creer, texteDe, toggleComment, trier } from "./editeur.js";
+import { LANGAGES, deviner, parNom } from "./langages.js";
+import { apercu, genre } from "./apercu.js";
+import { THEMES, couleurs } from "./themes.js";
+import { FONDS, aPerso, exporter, flou, importer, net, vignette } from "./fonds.js";
+
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const fenetre = window.__TAURI__.window.getCurrentWindow();
+
+const $ = (id) => document.getElementById(id);
+const el = (nom, props = {}, ...enfants) => {
+  const e = Object.assign(document.createElement(nom), props);
+  e.append(...enfants);
+  return e;
+};
+const icone = (trace) => {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", trace);
+  s.append(p);
+  return s;
+};
+const DOSSIER = "M3 18V6h6l2 2h10v10z";
+const CROIX = "m6 6 12 12M18 6 6 18";
+const CHEVRON = "m9 6 6 6-6 6";
+const LIBRE = "libre";
+const ENCODAGES = ["UTF-8", "UTF-8 BOM", "UTF-16 LE", "UTF-16 BE", "Windows-1252"];
+const PLAFOND_ONGLETS = 150;
+
+// [ETA-01]
+let R = null;
+let defauts = null;
+const racines = [];
+const docs = new Map();
+const parChemin = new Map();
+const ordre = new Map();
+const dernier = new Map();
+let courant = null;
+let actif = null;
+let compteur = 0;
+let demande = 0;
+let pret = false;
+
+const nomDe = (chemin) => chemin.split(/[\\/]/).filter(Boolean).pop() ?? chemin;
+const parentDe = (chemin) => chemin.replace(/[\\/][^\\/]*$/, "") || "/";
+const noeud = (chemin, nom = nomDe(chemin)) => ({ chemin, nom, dossiers: null, fichiers: null, deplie: false });
+const parcourir = function* (liste = racines) {
+  for (const n of liste) {
+    yield n;
+    if (n.dossiers) yield* parcourir(n.dossiers);
+  }
+};
+const trouver = (chemin) => {
+  for (const n of parcourir()) if (n.chemin === chemin) return n;
+  return null;
+};
+const onglets = (groupe) => {
+  if (!ordre.has(groupe)) ordre.set(groupe, []);
+  return ordre.get(groupe);
+};
+const D = () => docs.get(actif);
+
+// [MSG-01]
+let minuterie;
+function dire(texte, duree = 4000) {
+  $("message").textContent = texte;
+  $("message").hidden = false;
+  clearTimeout(minuterie);
+  minuterie = setTimeout(() => ($("message").hidden = true), duree);
+}
+const appeler = async (commande, args) => {
+  try {
+    return await invoke(commande, args);
+  } catch (e) {
+    dire(String(e), 7000);
+    return undefined;
+  }
+};
+
+const ed = creer({
+  parent: $("code"),
+  surChange: () => plusTard(),
+  surCurseur: () => etatBarre(),
+  surDefilement: () => vitre.suivre(ed.vue.scrollDOM),
+});
+const vitre = apercu($("vitre"));
+
+// [DOC-01]
+const etatDe = (d) => (d.id === actif ? ed.vue.state : d.etat);
+const modifie = (d) => {
+  const e = etatDe(d);
+  if (!e) return d.brouillon != null;
+  return d.encodage !== d.okEncodage || d.fins !== d.okFins || !e.doc.eq(d.ok);
+};
+function creerDoc(props) {
+  const d = { id: ++compteur, chemin: null, nom: "", groupe: LIBRE, etat: null, ok: texteDe(""), encodage: "UTF-8", fins: "LF", empreinte: null, brouillon: null, curseur: 0, langage: null, defil: 0, ...props };
+  d.langage ??= deviner(d.chemin ?? d.nom);
+  d.okEncodage = d.encodage;
+  d.okFins = d.fins;
+  docs.set(d.id, d);
+  if (d.chemin) parChemin.set(d.chemin, d.id);
+  return d;
+}
+const montrerOnglet = (d) => {
+  const l = onglets(d.groupe);
+  if (!l.includes(d.id)) l.push(d.id);
+};
+function detruire(d) {
+  docs.delete(d.id);
+  if (d.chemin) parChemin.delete(d.chemin);
+  ordre.set(d.groupe, onglets(d.groupe).filter((i) => i !== d.id));
+}
+
+// [DOC-02]
+async function remplir(d) {
+  if (d.etat) return true;
+  if (!d.chemin) {
+    d.etat = ed.etat(d.brouillon ?? "", d.langage, d.curseur);
+    d.brouillon = null;
+    return true;
+  }
+  let lu;
+  try {
+    lu = await invoke("lire_fichier", { chemin: d.chemin });
+  } catch (e) {
+    if (d.brouillon == null) {
+      dire(`${d.nom} : ${e}`, 7000);
+      return false;
+    }
+    dire(`${d.nom} n'est plus lisible sur le disque. Vos modifications sont conservées ici.`, 7000);
+  }
+  if (d.etat) return true;
+  const reprise = d.brouillon != null;
+  if (lu) {
+    d.ok = texteDe(lu.texte);
+    d.okEncodage = lu.encodage;
+    d.okFins = lu.fins;
+    d.lectureSeule = lu.lectureSeule;
+    if (!reprise) {
+      d.encodage = lu.encodage;
+      d.fins = lu.fins;
+      d.empreinte = lu.empreinte;
+      if (d.langage === LANGAGES[0]) d.langage = deviner(d.chemin, lu.texte.slice(0, 200));
+      if (lu.mixtes) dire(`${d.nom} mélange plusieurs fins de ligne. Elles seront unifiées en ${lu.fins} à l'enregistrement.`, 7000);
+    } else if (d.empreinte !== lu.empreinte) {
+      dire(`${d.nom} a changé sur le disque depuis vos modifications.`, 7000);
+    }
+  }
+  d.etat = ed.etat(reprise ? d.brouillon : lu.texte, d.langage, d.curseur);
+  d.brouillon = null;
+  return true;
+}
+
+// [DOC-03]
+function ranger() {
+  const d = D();
+  if (!d) return;
+  d.etat = ed.vue.state;
+  d.defil = ed.vue.scrollDOM.scrollTop;
+}
+async function activer(id) {
+  const tour = ++demande;
+  const d = docs.get(id);
+  if (!d) return vide();
+  if (!(await remplir(d))) {
+    const groupe = d.groupe;
+    detruire(d);
+    if (tour !== demande) return peindre();
+    const suite = onglets(groupe).find((i) => docs.get(i)?.etat);
+    return suite ? activer(suite) : vide();
+  }
+  if (tour !== demande || !docs.has(id)) return;
+  if (id !== actif) {
+    ranger();
+    actif = id;
+    ed.vue.setState(d.etat);
+    ed.options({ r: R, lectureSeule: d.lectureSeule });
+    ed.vue.scrollDOM.scrollTop = d.defil;
+  }
+  courant = d.groupe;
+  montrerOnglet(d);
+  dernier.set(d.groupe, id);
+  $("vide").hidden = true;
+  $("code").hidden = false;
+  peindre();
+  ed.vue.focus();
+  document.querySelector(".onglet.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+function vide() {
+  ranger();
+  actif = null;
+  $("vide").hidden = false;
+  $("code").hidden = true;
+  peindre();
+}
+
+// [ARB-01]
+async function charger(n) {
+  const c = await appeler("lister_dossier", { chemin: n.chemin });
+  if (!c) return false;
+  const anciens = new Map((n.dossiers ?? []).map((x) => [x.chemin, x]));
+  n.dossiers = c.dossiers.map((x) => anciens.get(x.chemin) ?? noeud(x.chemin, x.nom));
+  n.fichiers = c.fichiers;
+  return true;
+}
+async function choisir(n) {
+  const tour = ++demande;
+  if (!(await charger(n)) || tour !== demande) return peindre();
+  courant = n.chemin;
+  const ids = n.fichiers.slice(0, PLAFOND_ONGLETS).map((f) => {
+    const connu = docs.get(parChemin.get(f.chemin));
+    if (connu && connu.groupe !== n.chemin) {
+      ordre.set(connu.groupe, onglets(connu.groupe).filter((i) => i !== connu.id));
+      connu.groupe = n.chemin;
+    }
+    return (connu ?? creerDoc({ chemin: f.chemin, nom: f.nom, groupe: n.chemin })).id;
+  });
+  const autres = onglets(n.chemin).filter((i) => !ids.includes(i) && docs.has(i) && docs.get(i).etat);
+  ordre.set(n.chemin, [...ids, ...autres]);
+  if (n.fichiers.length > PLAFOND_ONGLETS) dire(`${n.fichiers.length} fichiers dans ce dossier : les ${PLAFOND_ONGLETS} premiers sont en onglets, les autres par Ctrl+P.`, 6000);
+  const l = onglets(n.chemin);
+  const suite = l.includes(dernier.get(n.chemin)) ? dernier.get(n.chemin) : l[0];
+  return suite ? activer(suite) : vide();
+}
+function ajouterRacine(chemin) {
+  let n = racines.find((r) => r.chemin === chemin);
+  if (!n) racines.push((n = noeud(chemin)));
+  return n;
+}
+async function ouvrirFichier(chemin) {
+  const connu = docs.get(parChemin.get(chemin));
+  if (connu) return activer(connu.id);
+  const parent = trouver(parentDe(chemin));
+  const d = creerDoc({ chemin, nom: nomDe(chemin), groupe: parent ? parent.chemin : LIBRE });
+  montrerOnglet(d);
+  return activer(d.id);
+}
+async function accueillir(o) {
+  if (!o) return;
+  let premier = null;
+  for (const c of o.dossiers) {
+    const n = ajouterRacine(c);
+    n.deplie = true;
+    premier ??= n;
+  }
+  if (premier) await choisir(premier);
+  for (const c of o.fichiers) await ouvrirFichier(c);
+}
+async function retirerRacine(n) {
+  const dedans = [...docs.values()].filter((d) => d.groupe !== LIBRE && [...parcourir([n])].some((x) => x.chemin === d.groupe));
+  for (const d of dedans.filter(modifie)) if (!(await liberer(d))) return;
+  dedans.forEach((d) => {
+    if (d.id === actif) actif = null;
+    detruire(d);
+  });
+  racines.splice(racines.indexOf(n), 1);
+  await appeler("fermer", { chemin: n.chemin });
+  if (docs.has(actif)) return peindre();
+  return racines[0] ? choisir(racines[0]) : onglets(LIBRE)[0] ? activer(onglets(LIBRE)[0]) : vide();
+}
+
+// [ENR-01]
+async function enregistrer(d = D(), force = false) {
+  if (!d) return false;
+  if (!d.chemin) return enregistrerSous(d);
+  if (!modifie(d) && !force) {
+    dire("Aucune modification à enregistrer.");
+    return true;
+  }
+  const doc = etatDe(d).doc;
+  const { encodage, fins } = d;
+  const res = await appeler("enregistrer", { chemin: d.chemin, ecrit: { texte: doc.toString(), encodage, fins }, empreinte: force ? null : d.empreinte });
+  if (!res) return false;
+  if (res.etat === "conflit") {
+    const choix = await demander(`${d.nom} a été modifié ou supprimé par un autre programme depuis son ouverture.`, [["annuler", "Annuler"], ["recharger", "Reprendre la version du disque"], ["forcer", "Enregistrer la mienne"]], true);
+    if (choix === "forcer") return enregistrer(d, true);
+    if (choix === "recharger") await recharger(d);
+    return false;
+  }
+  Object.assign(d, { ok: doc, okEncodage: encodage, okFins: fins, empreinte: res.empreinte });
+  peindre();
+  dire(`${d.nom} enregistré.`, 2200);
+  return true;
+}
+async function enregistrerSous(d = D()) {
+  if (!d) return false;
+  const doc = etatDe(d).doc;
+  const dossier = d.groupe !== LIBRE ? d.groupe : d.chemin ? parentDe(d.chemin) : null;
+  const lu = await appeler("enregistrer_sous", { nom: d.nom, dossier, ecrit: { texte: doc.toString(), encodage: d.encodage, fins: d.fins } });
+  if (!lu) return false;
+  const double = docs.get(parChemin.get(lu.chemin));
+  if (double && double !== d) detruire(double);
+  if (d.chemin) parChemin.delete(d.chemin);
+  ordre.set(d.groupe, onglets(d.groupe).filter((i) => i !== d.id));
+  const n = trouver(lu.dossier);
+  Object.assign(d, { chemin: lu.chemin, nom: lu.nom, groupe: n ? n.chemin : LIBRE, ok: doc, okEncodage: d.encodage, okFins: d.fins, empreinte: lu.empreinte, lectureSeule: false });
+  parChemin.set(d.chemin, d.id);
+  if (n) await charger(n);
+  montrerOnglet(d);
+  if (d.id === actif) {
+    courant = d.groupe;
+    langage(deviner(d.chemin, doc.line(1).text));
+  }
+  peindre();
+  dire(`${d.nom} enregistré.`, 2200);
+  return true;
+}
+
+// [ENR-02]
+async function recharger(d) {
+  const lu = await appeler("lire_fichier", { chemin: d.chemin });
+  if (!lu) return;
+  Object.assign(d, { ok: texteDe(lu.texte), okEncodage: lu.encodage, okFins: lu.fins, encodage: lu.encodage, fins: lu.fins, empreinte: lu.empreinte });
+  if (d.id === actif) ed.remplacer(lu.texte);
+  else d.etat = null;
+  peindre();
+}
+async function surveiller() {
+  const ouverts = [...docs.values()].filter((d) => d.chemin && d.empreinte && etatDe(d));
+  if (!ouverts.length) return;
+  const actuelles = await appeler("empreintes", { chemins: ouverts.map((d) => d.chemin) });
+  if (!actuelles) return;
+  for (const [i, d] of ouverts.entries()) {
+    if (!docs.has(d.id) || actuelles[i] === d.empreinte || actuelles[i] === d.signale) continue;
+    if (actuelles[i] && !modifie(d)) {
+      await recharger(d);
+      if (d.id === actif) dire(`${d.nom} a changé sur le disque, il a été rechargé.`);
+    } else {
+      d.signale = actuelles[i];
+      dire(actuelles[i] ? `${d.nom} a changé sur le disque alors que vous l'avez modifié ici.` : `${d.nom} n'existe plus sur le disque.`, 7000);
+    }
+  }
+}
+
+// [ENR-03]
+async function versions() {
+  const d = D();
+  if (!d?.chemin) return dire("Ce fichier n'a pas encore été enregistré.");
+  const liste = await appeler("lister_versions", { chemin: d.chemin });
+  if (!liste) return;
+  if (!liste.length) return dire("Aucune version précédente : elles sont créées à chaque enregistrement.");
+  const date = new Intl.DateTimeFormat("fr", { dateStyle: "full", timeStyle: "medium" });
+  palette("Version à rétablir", liste.map((v) => [`Remplacée le ${date.format(v.id)}`, `${v.taille.toLocaleString("fr")} octets`, async () => {
+    const texte = await appeler("lire_version", { chemin: d.chemin, id: v.id });
+    if (texte === undefined || d.id !== actif) return;
+    ed.remplacer(texte);
+    dire("Version rétablie dans l'éditeur, pas encore enregistrée. Ctrl+Z pour annuler.", 6000);
+  }]));
+}
+
+// [FER-01]
+let reponse = null;
+function demander(texte, choix, prudent = false) {
+  return new Promise((ok) => {
+    reponse?.("annuler");
+    reponse = (v) => {
+      reponse = null;
+      $("question").close();
+      ok(v);
+    };
+    $("qtexte").textContent = texte;
+    $("qchoix").replaceChildren(...choix.map(([v, t], i) => el("button", { textContent: t, className: i === choix.length - 1 ? "fort" : "", onclick: () => reponse?.(v) })));
+    $("question").showModal();
+    (prudent ? $("qchoix").firstChild : $("qchoix").lastChild).focus();
+  });
+}
+async function liberer(d) {
+  if (!modifie(d)) return true;
+  if (!(await remplir(d))) return true;
+  const choix = await demander(`Enregistrer les modifications de ${d.nom} avant de fermer ?`, [["annuler", "Annuler"], ["non", "Ne pas enregistrer"], ["oui", "Enregistrer"]]);
+  return choix === "non" || (choix === "oui" && (await enregistrer(d)));
+}
+async function fermerOnglet(id) {
+  const d = docs.get(id);
+  if (!d || !(await liberer(d)) || !docs.has(id)) return;
+  const l = onglets(d.groupe);
+  const rang = l.indexOf(id);
+  const etait = id === actif;
+  if (etait) actif = null;
+  detruire(d);
+  if (d.groupe === LIBRE && d.chemin) appeler("fermer", { chemin: d.chemin });
+  if (!etait) return peindre();
+  const reste = onglets(d.groupe);
+  return reste.length ? activer(reste[Math.min(rang, reste.length - 1)]) : vide();
+}
+function nouveau() {
+  let n = 1;
+  while ([...docs.values()].some((d) => d.nom === `sans-titre-${n}.txt`)) n++;
+  const d = creerDoc({ nom: `sans-titre-${n}.txt`, groupe: courant ?? LIBRE });
+  montrerOnglet(d);
+  return activer(d.id);
+}
+
+// [SES-02]
+let gardeur;
+const garder = () => {
+  clearTimeout(gardeur);
+  gardeur = setTimeout(garderMaintenant, 800);
+};
+async function garderMaintenant() {
+  clearTimeout(gardeur);
+  if (!pret) return true;
+  ranger();
+  const liste = [...docs.values()].filter((d) => modifie(d) || d.id === actif || d.groupe === LIBRE);
+  const session = {
+    dossier: courant,
+    actif: liste.findIndex((d) => d.id === actif),
+    onglets: liste.map((d) => ({
+      chemin: d.chemin, nom: d.nom, groupe: d.groupe, encodage: d.encodage, fins: d.fins, empreinte: d.empreinte, langage: d.langage.nom,
+      brouillon: modifie(d) || !d.chemin ? (d.etat ? d.etat.doc.toString() : d.brouillon) : null,
+      curseur: d.etat ? d.etat.selection.main.head : d.curseur,
+    })),
+  };
+  if (session.actif < 0) session.actif = null;
+  try {
+    await invoke("garder_session", { session });
+    return true;
+  } catch (e) {
+    dire(`La session n'a pas pu être gardée : ${e}`, 7000);
+    return false;
+  }
+}
+async function quitter() {
+  if (!(await garderMaintenant())) {
+    const choix = await demander("La session n'a pas pu être gardée. Les modifications non enregistrées seront perdues.", [["annuler", "Annuler"], ["quitter", "Quitter quand même"]], true);
+    if (choix !== "quitter") return;
+  }
+  await fenetre.destroy();
+}
+
+// [AFF-01]
+function ligne(n, profondeur, racine) {
+  const sales = [...docs.values()].some((d) => d.groupe === n.chemin && modifie(d));
+  const b = el("button", { className: `dossier${n.chemin === courant ? " on" : ""}`, title: n.chemin });
+  b.style.paddingLeft = `${4 + profondeur * 14}px`;
+  const pli = el("span", { className: `pli${n.deplie ? " ouvert" : ""}` }, icone(CHEVRON));
+  if (n.dossiers && !n.dossiers.length) pli.style.visibility = "hidden";
+  pli.onclick = async (e) => {
+    e.stopPropagation();
+    if (!n.dossiers) await charger(n);
+    n.deplie = !n.deplie;
+    peindre();
+  };
+  b.append(pli, icone(DOSSIER), el("span", { className: "nom", textContent: n.nom }));
+  if (sales) b.append(el("em", { title: "Modifications non enregistrées" }));
+  if (racine) {
+    const x = el("span", { className: "retirer", title: "Retirer ce dossier de la liste" }, icone(CROIX));
+    x.onclick = (e) => {
+      e.stopPropagation();
+      retirerRacine(n);
+    };
+    b.append(x);
+  }
+  b.onclick = () => {
+    n.deplie = true;
+    choisir(n);
+  };
+  return [b, ...(n.deplie ? (n.dossiers ?? []).flatMap((x) => ligne(x, profondeur + 1, false)) : [])];
+}
+function arbre() {
+  const lignes = racines.flatMap((n) => ligne(n, 0, true));
+  const libres = onglets(LIBRE);
+  if (libres.length) {
+    const b = el("button", { className: `dossier${courant === LIBRE ? " on" : ""}`, onclick: () => activer(onglets(LIBRE).includes(dernier.get(LIBRE)) ? dernier.get(LIBRE) : onglets(LIBRE)[0]) }, el("span", { className: "nom", textContent: "Fichiers ouverts" }));
+    if (libres.some((i) => modifie(docs.get(i)))) b.append(el("em"));
+    b.append(el("small", { textContent: libres.length }));
+    lignes.push(b);
+  }
+  $("arbre").replaceChildren(...lignes);
+}
+
+// [AFF-02]
+function barreOnglets() {
+  const defil = $("onglets").scrollLeft;
+  const liste = onglets(courant ?? LIBRE).map((i) => docs.get(i));
+  $("onglets").replaceChildren(
+    ...liste.map((d) => {
+      const sale = modifie(d);
+      const point = el("span", { className: "point" });
+      point.style.background = d.langage.teinte;
+      const ouvre = el("button", { role: "tab", title: d.chemin ?? d.nom, onclick: () => activer(d.id) }, point, d.nom);
+      ouvre.setAttribute("aria-selected", d.id === actif);
+      const ferme = el("button", { onclick: () => fermerOnglet(d.id) }, icone(CROIX));
+      ferme.setAttribute("aria-label", `Fermer ${d.nom}${sale ? ", non enregistré" : ""}`);
+      const o = el("div", { className: `onglet${d.id === actif ? " on" : ""}${sale ? " sale" : ""}`, onauxclick: (e) => e.button === 1 && fermerOnglet(d.id) }, ouvre, ferme);
+      return o;
+    }),
+    el("button", { id: "plus", textContent: "＋", title: "Nouveau fichier (Ctrl+N)", onclick: nouveau }),
+  );
+  $("onglets").scrollLeft = defil;
+}
+
+// [AFF-03]
+function etatBarre() {
+  const d = D();
+  for (const i of ["position", "longueur", "fins", "encodage", "langage"]) $(i).hidden = !d;
+  if (!d) return;
+  const s = ed.vue.state;
+  const { head, from, to } = s.selection.main;
+  const l = s.doc.lineAt(head);
+  const total = s.selection.ranges.length;
+  $("position").textContent = `Ligne ${l.number}, col. ${head - l.from + 1}${total > 1 ? ` (${total} curseurs)` : to > from ? ` (${to - from} sélectionnés)` : ""}`;
+  $("longueur").textContent = `${s.doc.lines.toLocaleString("fr")} ligne${s.doc.lines > 1 ? "s" : ""}${d.lectureSeule ? ", lecture seule" : ""}`;
+  $("fins").textContent = d.fins;
+  $("encodage").textContent = d.encodage;
+  $("langage").textContent = d.langage.nom;
+}
+
+// [AFF-04]
+function rendu() {
+  const d = D();
+  const g = d && genre(d.nom, d.langage.nom);
+  const visible = !!g && R.apercu;
+  $("bapercu").disabled = !g;
+  $("bapercu").setAttribute("aria-pressed", visible);
+  const avant = !$("vitre").hidden;
+  $("vitre").hidden = $("poignee").hidden = !visible;
+  if (visible) vitre.montrer({ id: d.id, g, texte: ed.vue.state.doc.toString(), r: R, defil: ed.vue.scrollDOM });
+  else if (avant) vitre.vider();
+}
+function peindre() {
+  arbre();
+  barreOnglets();
+  etatBarre();
+  rendu();
+  const d = D();
+  fenetre.setTitle(d ? `${d.nom} · Black LUX` : "Black LUX").catch(() => {});
+  garder();
+}
+let differe;
+function plusTard() {
+  clearTimeout(differe);
+  differe = setTimeout(peindre, 150);
+}
+
+// [APP-05]
+let fondPeint = "";
+function peindreFond() {
+  const cle = `${R.fond}|${R.flou}`;
+  if (cle === fondPeint) return;
+  fondPeint = cle;
+  $("fond").style.backgroundImage = `url(${net(R.fond)})`;
+  document.documentElement.style.setProperty("--blur", `url(${flou(R.fond, R.flou)})`);
+}
+function apparence() {
+  const racine = document.documentElement;
+  for (const [k, v] of Object.entries(couleurs(R))) racine.style.setProperty(k, v);
+  racine.style.colorScheme = THEMES[R.theme].mode;
+  racine.style.setProperty("--op", `${R.teinte}%`);
+  racine.style.setProperty("--code", `${R.teinteCode}%`);
+  racine.style.setProperty("--fs", `${R.taille}px`);
+  racine.style.setProperty("--partage", `${R.partage}%`);
+  document.body.classList.toggle("plein", !R.verre);
+  $("app").classList.toggle("seul", !R.lateral);
+  if (R.verre) peindreFond();
+  ed.options({ r: R, lectureSeule: D()?.lectureSeule });
+  ed.vue.requestMeasure();
+  $("rverre").hidden = !R.verre;
+  for (const k of ["teinte", "teinteCode", "flou", "taille"]) $(k).value = R[k];
+  $("oteinte").value = `${R.teinte} %`;
+  $("oteinteCode").value = `${R.teinteCode} %`;
+  $("oflou").value = R.flou || "aucun";
+  $("otaille").value = `${R.taille} px`;
+  $("accent").value = couleurs(R)["--acc"];
+  for (const k of ["verre", "retour", "numeros"]) $(k).checked = R[k];
+  $("bretour").textContent = R.retour ? "Retour auto" : "Lignes longues";
+  $("themes").replaceChildren(
+    ...Object.entries(THEMES).map(([k, t]) => {
+      const a = el("i", { textContent: "let " });
+      a.style.background = t.c[0];
+      a.style.color = t.c[6];
+      const s = el("b", { textContent: '"a"' });
+      s.style.color = t.c[7];
+      a.append(s);
+      const b = el("button", { onclick: () => regler({ theme: k, accent: null }) }, a, el("span", { textContent: t.nom }));
+      b.setAttribute("aria-pressed", k === R.theme);
+      return b;
+    }),
+  );
+  for (const b of $("fonds").children) b.setAttribute("aria-pressed", b.dataset.cle === R.fond);
+}
+function vignettes() {
+  const cles = [...Object.keys(FONDS), ...(aPerso() ? ["perso"] : [])];
+  $("fonds").replaceChildren(
+    ...cles.map((k) => {
+      const i = el("i");
+      i.style.backgroundImage = `url(${vignette(k)})`;
+      const b = el("button", { onclick: () => regler({ fond: k, verre: true }) }, i, el("span", { textContent: k === "perso" ? "Votre image" : FONDS[k][0] }));
+      b.dataset.cle = k;
+      return b;
+    }),
+  );
+}
+let gardeurReglages;
+function regler(o) {
+  Object.assign(R, o);
+  apparence();
+  rendu();
+  clearTimeout(gardeurReglages);
+  gardeurReglages = setTimeout(() => appeler("garder_reglages", { reglages: R }), 400);
+}
+async function choisirImage() {
+  const octets = await appeler("choisir_image");
+  if (!octets?.byteLength) return;
+  try {
+    await importer(octets);
+  } catch {
+    return dire("Cette image ne peut pas être lue.");
+  }
+  fondPeint = "";
+  regler({ fond: "perso", verre: true });
+  vignettes();
+  apparence();
+  await appeler("garder_fond", await exporter());
+}
+
+// [CMD-09]
+const langage = (l) => {
+  const d = D();
+  if (!d) return;
+  d.langage = l;
+  ed.langage(l);
+  peindre();
+};
+const surVue = (action) => () => {
+  if (D()) {
+    ed.vue.focus();
+    action(ed.vue);
+  }
+};
+const basculerApercu = () => {
+  const d = D();
+  if (d && genre(d.nom, d.langage.nom)) regler({ apercu: !R.apercu });
+  else dire("L'aperçu existe pour Markdown, HTML et SVG.");
+};
+const choisirLangage = () => D() && palette("Langage", LANGAGES.map((l) => [l.nom, l.ext, () => langage(l)]));
+const choisirEncodage = () =>
+  D() &&
+  palette("Encodage d'enregistrement", ENCODAGES.map((e) => [e, e === D().encodage ? "actuel" : "", () => {
+    D().encodage = e;
+    peindre();
+  }]));
+const ouvrirFichiers = async () => accueillir(await appeler("choisir_fichiers"));
+const ouvrirDossier = async () => accueillir(await appeler("choisir_dossier"));
+const chercher = surVue(openSearchPanel);
+
+function commandes() {
+  const fichiers = [...parcourir()].flatMap((n) => (n.fichiers ?? []).map((f) => [f.nom, n.nom, () => ouvrirFichier(f.chemin)]));
+  const autres = [...docs.values()].filter((d) => d.groupe === LIBRE || !d.chemin).map((d) => [d.nom, "ouvert", () => activer(d.id)]);
+  return [
+    ...fichiers, ...autres,
+    ["Nouveau fichier", "Ctrl+N", nouveau],
+    ["Ouvrir des fichiers…", "Ctrl+O", ouvrirFichiers],
+    ["Ouvrir un dossier…", "Ctrl+Maj+O", ouvrirDossier],
+    ["Enregistrer", "Ctrl+S", () => enregistrer()],
+    ["Enregistrer sous…", "Ctrl+Maj+S", () => enregistrerSous()],
+    ["Versions précédentes…", "", versions],
+    ["Fermer l'onglet", "Ctrl+W", () => fermerOnglet(actif)],
+    ["Rechercher et remplacer", "Ctrl+F", chercher],
+    ["Aperçu côte à côte", "Ctrl+E", basculerApercu],
+    ["Commenter la ligne", "Ctrl+:", surVue(toggleComment)],
+    ["Dupliquer la ligne", "Ctrl+Maj+D", surVue(copyLineDown)],
+    ["Trier les lignes", "F9", surVue(trier)],
+    ["Changer le langage…", "", choisirLangage],
+    ["Changer l'encodage…", "", choisirEncodage],
+    ["Afficher ou masquer les dossiers", "Ctrl+B", () => regler({ lateral: !R.lateral })],
+    ["Activer ou couper le verre", "", () => regler({ verre: !R.verre })],
+    ["Retour à la ligne automatique", "", () => regler({ retour: !R.retour })],
+    ["Apparence…", "", () => ($("apparence").hidden = false)],
+    ...Object.entries(THEMES).map(([k, t]) => [`Thème : ${t.nom}`, "", () => regler({ theme: k, accent: null })]),
+    ...Object.entries(FONDS).map(([k, f]) => [`Fond d'écran : ${f[0]}`, "", () => regler({ fond: k, verre: true })]),
+  ];
+}
+
+// [PAL-01]
+let source = [];
+let filtres = [];
+let rang = 0;
+const plat = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function filtrer() {
+  const mots = plat($("pq").value).split(/\s+/).filter(Boolean);
+  filtres = source.filter(([a, b]) => mots.every((m) => plat(`${a} ${b}`).includes(m))).slice(0, 200);
+  rang = Math.max(0, Math.min(rang, filtres.length - 1));
+  $("liste").replaceChildren(...filtres.map(([a, b], i) => el("button", { className: i === rang ? "on" : "", onclick: () => lancer(i) }, el("span", { textContent: a }), el("small", { textContent: b }))));
+  if (!filtres.length) $("liste").append(el("p", { textContent: "Aucun résultat" }));
+  $("liste").querySelector(".on")?.scrollIntoView({ block: "nearest" });
+}
+function palette(titre = "Fichier ou commande", liste = commandes()) {
+  source = liste;
+  rang = 0;
+  $("apparence").hidden = true;
+  $("palette").hidden = false;
+  $("pq").value = "";
+  $("pq").placeholder = titre;
+  filtrer();
+  $("pq").focus();
+}
+function lancer(i) {
+  const c = filtres[i];
+  if (!c) return;
+  $("palette").hidden = true;
+  if (D()) ed.vue.focus();
+  c[2]();
+}
+
+// [CLV-01]
+const RACCOURCIS = {
+  "ctrl+n": nouveau, "ctrl+o": ouvrirFichiers, "ctrl+shift+o": ouvrirDossier, "ctrl+s": () => enregistrer(), "ctrl+shift+s": () => enregistrerSous(), "ctrl+w": () => fermerOnglet(actif),
+  "ctrl+f": chercher, "ctrl+h": chercher, "ctrl+e": basculerApercu, "ctrl+p": () => palette(), "ctrl+shift+p": () => palette(), "ctrl+b": () => regler({ lateral: !R.lateral }),
+  "ctrl+tab": () => tourner(1), "ctrl+shift+tab": () => tourner(-1), "ctrl+pagedown": () => tourner(1), "ctrl+pageup": () => tourner(-1),
+};
+function tourner(sens) {
+  const l = onglets(courant ?? LIBRE);
+  if (l.length) activer(l[(l.indexOf(actif) + sens + l.length) % l.length]);
+}
+addEventListener("keydown", (e) => {
+  if ($("question").open) return;
+  if (e.key === "Escape" && (!$("palette").hidden || !$("apparence").hidden)) {
+    e.preventDefault();
+    e.stopPropagation();
+    $("palette").hidden = $("apparence").hidden = true;
+    if (D()) ed.vue.focus();
+    return;
+  }
+  if (e.key === "F5" || (e.ctrlKey && e.key.toLowerCase() === "r")) return e.preventDefault();
+  if (e.altKey) return;
+  const cle = `${e.ctrlKey || e.metaKey ? "ctrl+" : ""}${e.shiftKey ? "shift+" : ""}${e.key.toLowerCase()}`;
+  const action = Object.hasOwn(RACCOURCIS, cle) ? RACCOURCIS[cle] : null;
+  if (action) {
+    e.preventDefault();
+    e.stopPropagation();
+    action();
+  }
+}, true);
+
+// [CLV-02]
+const clic = {
+  bdossiers: () => regler({ lateral: !R.lateral }), bouvrir: ouvrirFichiers, benregistrer: () => enregistrer(), bapercu: basculerApercu, bpalette: () => palette(),
+  bapparence: () => ($("apparence").hidden = !$("apparence").hidden), breduire: () => fenetre.minimize(), bagrandir: () => fenetre.toggleMaximize(), bfermer: quitter,
+  bdossier: ouvrirDossier, vnouveau: nouveau, vdossier: ouvrirDossier, bretour: () => regler({ retour: !R.retour }), langage: choisirLangage, encodage: choisirEncodage, image: choisirImage,
+  fins: () => {
+    D().fins = D().fins === "LF" ? "CRLF" : "LF";
+    peindre();
+  },
+  origine: () => regler({ ...defauts, lateral: R.lateral, apercu: R.apercu, partage: R.partage }),
+};
+for (const [id, action] of Object.entries(clic)) $(id).onclick = action;
+for (const k of ["teinte", "teinteCode", "taille"]) $(k).oninput = () => regler({ [k]: +$(k).value });
+$("flou").onchange = () => regler({ flou: +$("flou").value });
+$("accent").onchange = () => regler({ accent: $("accent").value });
+for (const k of ["verre", "retour", "numeros"]) $(k).onchange = () => regler({ [k]: $(k).checked });
+$("pq").oninput = () => {
+  rang = 0;
+  filtrer();
+};
+$("pq").onkeydown = (e) => {
+  const pas = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (e.key === "Enter") {
+    e.preventDefault();
+    lancer(rang);
+  } else if (pas) {
+    e.preventDefault();
+    rang += pas;
+    filtrer();
+  }
+};
+$("question").addEventListener("cancel", (e) => {
+  e.preventDefault();
+  reponse?.("annuler");
+});
+$("onglets").addEventListener("wheel", (e) => {
+  if (e.deltaX) return;
+  e.preventDefault();
+  $("onglets").scrollLeft += e.deltaY;
+}, { passive: false });
+addEventListener("pointerdown", (e) => {
+  if (!e.target.closest("#palette, #bpalette, #langage, #encodage")) $("palette").hidden = true;
+  if (!e.target.closest("#apparence, #bapparence")) $("apparence").hidden = true;
+});
+addEventListener("contextmenu", (e) => {
+  if (!e.target.closest("#code, input")) e.preventDefault();
+});
+addEventListener("focus", surveiller);
+
+// [CLV-04]
+addEventListener("blur", () => setTimeout(() => {
+  if (document.activeElement === $("vitre")) ed.vue.focus();
+}));
+
+// [CLV-03]
+const poignee = $("poignee");
+const partager = (n) => {
+  R.partage = Math.round(Math.min(80, Math.max(20, n)));
+  document.documentElement.style.setProperty("--partage", `${R.partage}%`);
+};
+poignee.onpointerdown = (e) => {
+  poignee.setPointerCapture(e.pointerId);
+  $("duo").classList.add("glisse");
+};
+poignee.onpointermove = (e) => {
+  if (!poignee.hasPointerCapture(e.pointerId)) return;
+  const b = $("duo").getBoundingClientRect();
+  partager(((b.right - e.clientX) / b.width) * 100);
+};
+poignee.onlostpointercapture = () => {
+  $("duo").classList.remove("glisse");
+  regler({});
+};
+poignee.onkeydown = (e) => {
+  const pas = { ArrowLeft: 4, ArrowRight: -4 }[e.key];
+  if (!pas) return;
+  e.preventDefault();
+  partager(R.partage + pas);
+  regler({});
+};
+
+// [APP-06]
+async function demarrer() {
+  const polices = ["400 15px", "600 15px", "italic 400 15px"].map((f) => document.fonts.load(`${f} "JetBrains Mono"`));
+  await Promise.race([Promise.allSettled(polices), new Promise((ok) => setTimeout(ok, 250))]);
+  const depart = await invoke("demarrer");
+  R = depart.reglages;
+  defauts = { theme: "nuit", fond: "cretes", verre: true, teinte: 58, teinteCode: 76, flou: 9, accent: null, taille: 15, retour: false, numeros: true };
+  const image = await appeler("lire_fond");
+  if (image?.byteLength) await importer(image).catch(() => {});
+  if (R.fond === "perso" && !aPerso()) R.fond = "cretes";
+  vignettes();
+  apparence();
+
+  depart.ouverts.dossiers.forEach(ajouterRacine);
+  const s = depart.session;
+  const permis = (o) => !o.chemin || depart.ouverts.fichiers.includes(o.chemin) || depart.ouverts.dossiers.some((d) => o.chemin.startsWith(d));
+  const repris = s.onglets.map((o) => {
+    if (!permis(o) && o.brouillon == null) return null;
+    const d = creerDoc({ ...o, chemin: permis(o) ? o.chemin : null, groupe: permis(o) ? o.groupe : LIBRE, langage: o.langage ? parNom(o.langage) : null });
+    montrerOnglet(d);
+    return d;
+  });
+  for (const chemin of depart.ouverts.fichiers) if (!parChemin.has(chemin)) montrerOnglet(creerDoc({ chemin, nom: nomDe(chemin) }));
+
+  const choisi = repris[s.actif];
+  const cible = s.dossier && s.dossier !== LIBRE ? await reveler(s.dossier) : null;
+  if (choisi) dernier.set(choisi.groupe, choisi.id);
+  if (cible) await choisir(cible);
+  if (choisi && docs.has(choisi.id)) await activer(choisi.id);
+  else if (!cible) await (racines[0] ? choisir(racines[0]) : onglets(LIBRE)[0] ? activer(onglets(LIBRE)[0]) : vide());
+  pret = true;
+  await listen("ouvrir", (e) => accueillir(e.payload));
+  await fenetre.onCloseRequested((e) => {
+    e.preventDefault();
+    quitter();
+  });
+  await accueillir(depart.demandes);
+}
+
+// [ARB-02]
+async function reveler(chemin) {
+  let n = racines.find((r) => chemin === r.chemin || (chemin.startsWith(r.chemin) && /[\\/]/.test(chemin[r.chemin.length] + r.chemin.at(-1))));
+  while (n && n.chemin !== chemin) {
+    if (!(await charger(n))) return null;
+    n.deplie = true;
+    n = n.dossiers.find((x) => chemin === x.chemin || chemin.startsWith(`${x.chemin}/`) || chemin.startsWith(`${x.chemin}\\`));
+  }
+  return n ?? null;
+}
+
+demarrer().catch((e) => dire(`Démarrage impossible : ${e}`, 60000));
