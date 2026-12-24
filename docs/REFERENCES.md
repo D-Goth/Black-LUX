@@ -1,0 +1,1174 @@
+# Références du code
+
+Chaque code `[MOD-NN]` présent dans les sources est défini ici, avec la première ligne du bloc concerné.
+Mise à jour : `python3 scripts/references.py`. Seules les définitions s'écrivent à la main.
+
+## ACC
+
+### ACC-01
+
+Liste des dossiers et fichiers que l'utilisateur a ouverts lui-même. C'est la seule zone du disque que l'interface peut atteindre.
+
+`src-tauri/src/acces.rs`
+
+```rust
+pub struct Droits {
+```
+
+### ACC-02
+
+Relit la liste au démarrage et retire ce qui n'existe plus.
+
+`src-tauri/src/acces.rs`
+
+```rust
+pub fn charger(registre: PathBuf) -> Self {
+```
+
+### ACC-03
+
+Ajoute un chemin choisi dans une boîte de dialogue, déposé dans la fenêtre ou passé en argument. Jamais appelé avec un chemin venant de l'interface.
+
+`src-tauri/src/acces.rs`
+
+```rust
+pub fn autoriser(&self, chemins: &[PathBuf]) -> Resultat<Ouvertures> {
+```
+
+### ACC-04
+
+Contrôle fait avant chaque lecture ou écriture : le chemin est résolu (liens et `..` compris), puis comparé à la liste.
+
+`src-tauri/src/acces.rs`
+
+```rust
+pub fn verifier(&self, chemin: &Path) -> Resultat<PathBuf> {
+```
+
+### ACC-05
+
+Oublie un dossier ou un fichier fermé : il n'est plus lisible ensuite.
+
+`src-tauri/src/acces.rs`
+
+```rust
+pub fn retirer(&self, chemin: &Path) -> Resultat<()> {
+```
+
+## AFF
+
+### AFF-01
+
+Dessine l'arborescence de gauche, avec la pastille des dossiers contenant des modifications.
+
+`web/app.js`
+
+```js
+function ligne(n, profondeur, racine) {
+```
+
+### AFF-02
+
+Dessine les onglets du dossier choisi.
+
+`web/app.js`
+
+```js
+function barreOnglets() {
+```
+
+### AFF-03
+
+Met à jour la barre d'état : position, nombre de lignes, fins de ligne, encodage, langage.
+
+`web/app.js`
+
+```js
+function etatBarre() {
+```
+
+### AFF-04
+
+Affiche ou masque l'aperçu selon le type du fichier actif.
+
+`web/app.js`
+
+```js
+function rendu() {
+```
+
+## APE
+
+### APE-01
+
+Détermine si un fichier a un aperçu : Markdown, HTML ou SVG.
+
+`web/apercu.js`
+
+```js
+export const genre = (nom, langage) => (langage === "Markdown" ? "md" : langage === "HTML" ? "html" : /\.svg$/
+```
+
+### APE-02
+
+Gère le cadre d'aperçu. Le cadre est isolé et n'a pas le droit d'exécuter de script.
+
+`web/apercu.js`
+
+```js
+export function apercu(cadre) {
+```
+
+### APE-03
+
+Fait défiler l'aperçu Markdown en proportion du code.
+
+`web/apercu.js`
+
+```js
+suivre(defil) {
+```
+
+## APP
+
+### APP-01
+
+Lit les chemins donnés en ligne de commande, relatifs au dossier courant.
+
+`src-tauri/src/lib.rs`
+
+```rust
+fn arguments(liste: impl IntoIterator<Item = String>, depuis: &Path) -> Vec<PathBuf> {
+```
+
+### APP-02
+
+Autorise des chemins puis prévient l'interface qu'elle doit les ouvrir.
+
+`src-tauri/src/lib.rs`
+
+```rust
+fn ouvrir(app: &AppHandle, chemins: &[PathBuf]) {
+```
+
+### APP-03
+
+Refuse toute navigation hors de l'application, y compris depuis un lien de l'aperçu.
+
+`src-tauri/src/lib.rs`
+
+```rust
+fn navigation_permise(adresse: &tauri::Url) -> bool {
+```
+
+### APP-04
+
+Point d'entrée : instance unique, stockage, fenêtre, commandes.
+
+`src-tauri/src/lib.rs`
+
+```rust
+pub fn lancer() -> tauri::Result<()> {
+```
+
+### APP-05
+
+Applique les réglages d'apparence. Le fond n'est recalculé que si l'image ou le flou change.
+
+`web/app.js`
+
+```js
+let fondPeint = "";
+```
+
+### APP-06
+
+Démarrage de l'interface : polices, réglages, dossiers, puis reprise de la session.
+
+`web/app.js`
+
+```js
+async function demarrer() {
+```
+
+## ARB
+
+### ARB-01
+
+Charge un dossier, crée un onglet par fichier et active le dernier consulté. Le contenu n'est lu qu'à l'affichage.
+
+`web/app.js`
+
+```js
+async function charger(n) {
+```
+
+### ARB-02
+
+Déplie l'arborescence jusqu'au dossier de la session précédente.
+
+`web/app.js`
+
+```js
+async function reveler(chemin) {
+```
+
+## CLV
+
+### CLV-01
+
+Raccourcis clavier de l'application.
+
+`web/app.js`
+
+```js
+const RACCOURCIS = {
+```
+
+### CLV-02
+
+Relie chaque bouton et réglage à son action.
+
+`web/app.js`
+
+```js
+const clic = {
+```
+
+### CLV-03
+
+Barre centrale : largeur de l'aperçu à la souris ou aux flèches.
+
+`web/app.js`
+
+```js
+const poignee = $("poignee");
+```
+
+### CLV-04
+
+Rend le clavier à l'éditeur après un clic dans l'aperçu.
+
+`web/app.js`
+
+```js
+addEventListener("blur", () => setTimeout(() => {
+```
+
+## CMD
+
+### CMD-01
+
+Envoie à l'interface tout ce dont elle a besoin au démarrage, en un seul appel.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn demarrer(
+```
+
+### CMD-02
+
+Boîtes de dialogue d'ouverture : le chemin choisi est autorisé côté Rust.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+fn chemins(choix: Option<Vec<FilePath>>) -> Vec<PathBuf> {
+```
+
+### CMD-03
+
+Commandes de lecture, toutes précédées du contrôle ACC-04.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn lister_dossier(acces: State<'_, Acces>, chemin: PathBuf) -> Resultat<Contenu> {
+```
+
+### CMD-04
+
+Enregistre un document existant. Recrée le fichier s'il a disparu et que l'utilisateur le confirme.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn enregistrer(
+```
+
+### CMD-05
+
+Enregistre sous un nouveau nom choisi dans la boîte de dialogue.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn enregistrer_sous(
+```
+
+### CMD-06
+
+Liste et lit les versions précédentes d'un fichier autorisé.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn lister_versions(
+```
+
+### CMD-07
+
+Enregistre les réglages et la session.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn garder_reglages(lieux: State<'_, Lieux>, reglages: Reglages) -> Resultat<()> {
+```
+
+### CMD-08
+
+Lit et conserve le fond d'écran personnel.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn choisir_image(app: AppHandle) -> Resultat<Response> {
+```
+
+### CMD-09
+
+Actions proposées dans la palette de commandes.
+
+`web/app.js`
+
+```js
+const langage = (l) => {
+```
+
+### CMD-10
+
+Contenu à écrire : texte, encodage et fins de ligne, validés dès leur arrivée côté Rust.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub struct Ecrit {
+```
+
+### CMD-11
+
+Recherche dans un dossier autorisé. Une nouvelle recherche interrompt la précédente.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn chercher_dossier(
+```
+
+### CMD-12
+
+Remplace dans les fichiers cochés. Chaque fichier est contrôlé et traité séparément, avec son propre résultat.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn remplacer_dossier(
+```
+
+## DEF
+
+### DEF-01
+
+Rattle, le langage à preuves d'Anthropic proche de Rust : contrats (`requires`, `ensures`), blocs `ghost`, attributs. Extension `.rt`.
+
+`web/definitions.js`
+
+```js
+export const rattle = g({
+```
+
+### DEF-02
+
+AnTT, le langage de preuve qui accompagne Rattle. Mots-clés repris de la grammaire officielle. Extension `.antt`.
+
+`web/definitions.js`
+
+```js
+export const antt = g({
+```
+
+### DEF-03
+
+Journaux système et web : dates, adresses IP, niveaux d'erreur.
+
+`web/definitions.js`
+
+```js
+export const journal = g({
+```
+
+### DEF-04
+
+Formats système et fichiers techniques : Makefile, Batch, registre Windows, cron, fichiers HEX.
+
+`web/definitions.js`
+
+```js
+export const makefile = g({
+```
+
+### DEF-05
+
+Langages de Notepad++ absents de CodeMirror.
+
+`web/definitions.js`
+
+```js
+export const assembleur = g({
+```
+
+### DEF-06
+
+Langages récents absents de CodeMirror.
+
+`web/definitions.js`
+
+```js
+export const zig = g({ ligne: ["//", "\\\\"], extras: [[/@\w+/, "macroName"], [/[ui]\d+\b/, "typeName"]], mots
+```
+
+## DOC
+
+### DOC-01
+
+Fiche d'un document ouvert et calcul de l'état « modifié » (texte, encodage ou fins de ligne).
+
+`web/app.js`
+
+```js
+const etatDe = (d) => (d.id === actif ? ed.vue.state : d.etat);
+```
+
+### DOC-02
+
+Lit le contenu d'un document à son premier affichage et y replace un éventuel brouillon.
+
+`web/app.js`
+
+```js
+async function remplir(d) {
+```
+
+### DOC-03
+
+Change de document actif en conservant l'historique d'annulation et le défilement de chacun.
+
+`web/app.js`
+
+```js
+function ranger() {
+```
+
+## EDT
+
+### EDT-01
+
+Couleurs de la coloration syntaxique, liées au thème par des variables CSS.
+
+`web/editeur.js`
+
+```js
+const teintes = HighlightStyle.define([
+```
+
+### EDT-02
+
+Traduction des textes de CodeMirror.
+
+`web/editeur.js`
+
+```js
+const PHRASES = {
+```
+
+### EDT-03
+
+Trie les lignes sélectionnées, ou tout le fichier.
+
+`web/editeur.js`
+
+```js
+export function trier(vue) {
+```
+
+### EDT-04
+
+Crée l'éditeur CodeMirror et ses fonctions de pilotage.
+
+`web/editeur.js`
+
+```js
+export function creer({ parent, surChange, surCurseur, surDefilement }) {
+```
+
+## ENC
+
+### ENC-01
+
+Encodages et fins de ligne pris en charge.
+
+`src-tauri/src/encodage.rs`
+
+```rust
+pub enum Encodage {
+```
+
+### ENC-02
+
+Détecte l'encodage et les fins de ligne. Un fichier non UTF-8 est lu en Windows-1252, qui conserve tous les octets.
+
+`src-tauri/src/encodage.rs`
+
+```rust
+pub fn decoder(octets: &[u8]) -> Resultat<Decode> {
+```
+
+### ENC-03
+
+Réencode le texte. Refuse l'enregistrement si un caractère serait perdu.
+
+`src-tauri/src/encodage.rs`
+
+```rust
+pub fn encoder(texte: &str, encodage: Encodage, fins: Fins) -> Resultat<Vec<u8>> {
+```
+
+## ENR
+
+### ENR-01
+
+Enregistrement depuis l'interface, avec choix en cas de conflit.
+
+`web/app.js`
+
+```js
+async function enregistrer(d = D(), force = false) {
+```
+
+### ENR-02
+
+Au retour dans la fenêtre, recharge les fichiers modifiés ailleurs, sauf ceux qui sont en cours de modification.
+
+`web/app.js`
+
+```js
+async function recharger(d) {
+```
+
+### ENR-03
+
+Propose les versions précédentes et rétablit celle choisie, sans l'enregistrer.
+
+`web/app.js`
+
+```js
+async function versions() {
+```
+
+## ERR
+
+### ERR-01
+
+Erreurs de l'application, avec le texte affiché à l'utilisateur.
+
+`src-tauri/src/erreurs.rs`
+
+```rust
+pub enum Erreur {
+```
+
+### ERR-02
+
+Convertit les erreurs système en erreurs compréhensibles.
+
+`src-tauri/src/erreurs.rs`
+
+```rust
+impl From<std::io::Error> for Erreur {
+```
+
+### ERR-03
+
+Transmet l'erreur à l'interface sous forme de texte.
+
+`src-tauri/src/erreurs.rs`
+
+```rust
+impl Serialize for Erreur {
+```
+
+## ETA
+
+### ETA-01
+
+État de l'interface : réglages, dossiers, documents, ordre des onglets.
+
+`web/app.js`
+
+```js
+let R = null;
+```
+
+## FER
+
+### FER-01
+
+Question posée à l'utilisateur, notamment avant de fermer un document modifié.
+
+`web/app.js`
+
+```js
+let reponse = null;
+```
+
+## FIC
+
+### FIC-01
+
+Extensions binaires, masquées dans les dossiers.
+
+`src-tauri/src/fichiers.rs`
+
+```rust
+pub const BINAIRES: &[&str] = &[
+```
+
+### FIC-02
+
+Empreinte d'un fichier (taille et date) servant à détecter une modification extérieure.
+
+`src-tauri/src/fichiers.rs`
+
+```rust
+fn empreinte_de(meta: &Metadata) -> String {
+```
+
+### FIC-03
+
+Lit un fichier texte, dans la limite de 20 Mo.
+
+`src-tauri/src/fichiers.rs`
+
+```rust
+pub fn lire(chemin: &Path) -> Resultat<Document> {
+```
+
+### FIC-04
+
+Liste un dossier, fichiers cachés compris, sans descendre dans les sous-dossiers.
+
+`src-tauri/src/fichiers.rs`
+
+```rust
+pub fn lister(dossier: &Path) -> Resultat<Contenu> {
+```
+
+### FIC-05
+
+Enregistre un fichier : contrôle du conflit, copie de l'ancienne version, puis écriture.
+
+`src-tauri/src/fichiers.rs`
+
+```rust
+pub fn enregistrer(
+```
+
+### FIC-06
+
+Écrit dans un fichier temporaire puis remplace l'original d'un seul coup, en gardant droits et propriétaire. Écrit directement si ce n'est pas possible (lien physique, dossier protégé).
+
+`src-tauri/src/fichiers.rs`
+
+```rust
+fn remplacer(chemin: &Path, octets: &[u8], meta: &Metadata) -> Resultat<()> {
+```
+
+## FON
+
+### FON-01
+
+Fonds d'écran dessinés par l'application.
+
+`web/fonds.js`
+
+```js
+export const FONDS = {
+```
+
+### FON-02
+
+Outils de dessin des fonds d'écran.
+
+`web/fonds.js`
+
+```js
+const W=1600,H=1000;
+```
+
+### FON-03
+
+Importe une image personnelle, réduite à 2560 pixels de large au plus.
+
+`web/fonds.js`
+
+```js
+export async function importer(octets) {
+```
+
+### FON-04
+
+Calcule le flou une seule fois, sur une image réduite, pour ne rien coûter pendant la frappe.
+
+`web/fonds.js`
+
+```js
+export function flou(cle, rayon) {
+```
+
+## FOU
+
+### FOU-01
+
+Ouvre le panneau de recherche dans le dossier, avec la sélection en cours.
+
+`web/app.js`
+
+```js
+let fouilleDossier = null;
+```
+
+### FOU-02
+
+Lance la recherche et résume le résultat.
+
+`web/app.js`
+
+```js
+async function fouiller() {
+```
+
+### FOU-03
+
+Affiche les résultats par fichier. Un clic mène à la ligne.
+
+`web/app.js`
+
+```js
+function dessinerFouille() {
+```
+
+### FOU-04
+
+Remplace dans les fichiers cochés après confirmation. Refuse si un de ces fichiers a des modifications non enregistrées.
+
+`web/app.js`
+
+```js
+async function toutRemplacer() {
+```
+
+## GEN
+
+### GEN-01
+
+Fabrique de coloration : décrit un langage par ses commentaires, chaînes, mots-clés et motifs propres.
+
+`web/generique.js`
+
+```js
+export function generique({ ligne = [], blocs = [], chaines = `"'`, mots = "", types = "", atomes = "", foncti
+```
+
+### GEN-02
+
+Suit un commentaire ou une chaîne sur plusieurs lignes, imbriqués ou non.
+
+`web/generique.js`
+
+```js
+const fermer = (flux, etat) => {
+```
+
+### GEN-03
+
+Découpe une ligne en éléments colorés. Avance toujours d'au moins un caractère.
+
+`web/generique.js`
+
+```js
+token(flux, etat) {
+```
+
+## LNG
+
+### LNG-01
+
+Coloration des fichiers Apache et `.htaccess`.
+
+`web/langages.js`
+
+```js
+const apache = {
+```
+
+### LNG-02
+
+Langages pris en charge, extensions et couleur de repère.
+
+`web/langages.js`
+
+```js
+const js = () => javascript({ jsx: true });
+```
+
+### LNG-03
+
+Devine le langage : nom du fichier, dossier (`/etc/nginx`, `/etc/apache2`), extension, puis première ligne.
+
+`web/langages.js`
+
+```js
+export function deviner(chemin, premiere = "") {
+```
+
+## MSG
+
+### MSG-01
+
+Message court en bas de la fenêtre.
+
+`web/app.js`
+
+```js
+let minuterie;
+```
+
+## PAL
+
+### PAL-01
+
+Palette de recherche des fichiers et des commandes.
+
+`web/app.js`
+
+```js
+let source = [];
+```
+
+## RCH
+
+### RCH-01
+
+Panneau de recherche et de remplacement.
+
+`web/recherche.js`
+
+```js
+function panneau(vue) {
+```
+
+### RCH-02
+
+Compte les résultats, jusqu'à 5000.
+
+`web/recherche.js`
+
+```js
+const compter = () => {
+```
+
+## REC
+
+### REC-01
+
+Recherche demandée par l'interface et résultats renvoyés.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+pub struct Requete {
+```
+
+### REC-02
+
+Compteur qui permet d'abandonner une recherche dépassée.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+pub struct Tours(AtomicU64);
+```
+
+### REC-03
+
+Construit le motif. Le moteur choisi a un temps d'exécution borné : aucun motif ne peut bloquer l'application.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+pub fn motif(&self) -> Resultat<Regex> {
+```
+
+### REC-04
+
+Parcourt le dossier sans suivre les liens symboliques, dans la limite de 2000 résultats.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+pub fn chercher(
+```
+
+### REC-05
+
+Cherche dans un fichier et calcule ligne et colonne, dans l'unité utilisée par l'éditeur.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+fn examiner(
+```
+
+### REC-06
+
+Compose le texte de remplacement d'une expression régulière : `$1` à `$9`, `$&`, `$$`, `\n` et `\t`.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+fn developper(modele: &str, captures: &Captures<'_>, sortie: &mut String) {
+```
+
+### REC-07
+
+Remplace dans un fichier en gardant encodage, fins de ligne et ancienne version. Refuse un fichier modifié depuis la recherche.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+pub fn remplacer(
+```
+
+## REG
+
+### REG-01
+
+Réglages d'apparence. Un réglage absent prend sa valeur par défaut : une mise à jour n'efface donc rien.
+
+`src-tauri/src/reglages.rs`
+
+```rust
+pub struct Reglages {
+```
+
+### REG-02
+
+Ramène les valeurs hors limites dans un intervalle valide.
+
+`src-tauri/src/reglages.rs`
+
+```rust
+pub fn borner(mut self) -> Self {
+```
+
+## SES
+
+### SES-01
+
+Session conservée entre deux lancements, brouillons non enregistrés compris.
+
+`src-tauri/src/reglages.rs`
+
+```rust
+pub struct Session {
+```
+
+### SES-02
+
+Garde la session peu après chaque changement et à la fermeture.
+
+`web/app.js`
+
+```js
+let gardeur;
+```
+
+## STO
+
+### STO-01
+
+Crée un dossier de données lisible par le seul utilisateur.
+
+`src-tauri/src/stockage.rs`
+
+```rust
+pub fn creer_prive(dossier: &Path) -> Resultat<()> {
+```
+
+### STO-02
+
+Écrit un fichier de données d'un seul coup.
+
+`src-tauri/src/stockage.rs`
+
+```rust
+pub fn ecrire_prive(cible: &Path, octets: &[u8]) -> Resultat<()> {
+```
+
+### STO-03
+
+Lit un fichier de données. S'il est abîmé, il est mis de côté et non supprimé.
+
+`src-tauri/src/stockage.rs`
+
+```rust
+pub fn lire_json<T: DeserializeOwned + Default>(cible: &Path) -> T {
+```
+
+## STY
+
+### STY-01
+
+Couleurs et règles communes.
+
+`web/style.css`
+
+```css
+:root{--tint:#151214;--ink:#f3ecea;--soft:#b9adab;--acc:#ff5c67;--on:#1b0507;--op:58%;--code:76%;--blur:none;-
+```
+
+### STY-02
+
+Fond d'écran, verre et grille générale.
+
+`web/style.css`
+
+```css
+#fond{position:fixed;inset:0;background:center/cover no-repeat}
+```
+
+### STY-03
+
+Barre supérieure.
+
+`web/style.css`
+
+```css
+#barre{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 6px 0 14px}
+```
+
+### STY-04
+
+Arborescence.
+
+`web/style.css`
+
+```css
+#cote{padding:12px 8px;display:flex;flex-direction:column;gap:8px}
+```
+
+### STY-05
+
+Onglets, zone d'édition et aperçu.
+
+`web/style.css`
+
+```css
+#corps{display:flex;flex-direction:column;overflow:hidden}
+```
+
+### STY-06
+
+Éditeur et panneau de recherche.
+
+`web/style.css`
+
+```css
+.cm-editor{height:100%;background:none}
+```
+
+### STY-07
+
+Barre d'état, volets et messages.
+
+`web/style.css`
+
+```css
+#etat{grid-column:1/-1;display:flex;align-items:center;gap:2px;padding:0 6px;font-size:13px;color:var(--soft);
+```
+
+### STY-08
+
+Panneau de recherche dans le dossier.
+
+`web/style.css`
+
+```css
+#fouille{flex:0 0 46%;display:flex;flex-direction:column;border-top:1px solid color-mix(in srgb,var(--ink) 26%
+```
+
+## THM
+
+### THM-01
+
+Palettes des quatre thèmes.
+
+`web/themes.js`
+
+```js
+const CLES = ["--tint", "--ink", "--soft", "--acc", "--on", "--c1", "--c2", "--c3", "--c4", "--c5", "--c6"];
+```
+
+## VER
+
+### VER-01
+
+Copies des versions précédentes, rangées dans les données de l'application et jamais à côté du fichier, pour ne pas exposer une configuration sur un site.
+
+`src-tauri/src/versions.rs`
+
+```rust
+pub struct Versions {
+```
+
+### VER-02
+
+Dossier des versions d'un fichier, nommé par l'empreinte SHA-256 de son chemin.
+
+`src-tauri/src/versions.rs`
+
+```rust
+fn dossier(&self, chemin: &Path) -> PathBuf {
+```
+
+### VER-03
+
+Garde une version, sans doublon, dans la limite de 20 par fichier.
+
+`src-tauri/src/versions.rs`
+
+```rust
+pub fn garder(&self, chemin: &Path, octets: &[u8]) -> Resultat<()> {
+```
+
+### VER-04
+
+Liste les versions, de la plus récente à la plus ancienne.
+
+`src-tauri/src/versions.rs`
+
+```rust
+pub fn lister(&self, chemin: &Path) -> Resultat<Vec<Version>> {
+```

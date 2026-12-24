@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Black L.U.X.
+GenericName=Text Editor
+GenericName[fr]=Éditeur de texte
+Comment=Lightweight Universal teXt editor
+Comment[fr]=Éditeur de texte léger avec coloration syntaxique
+Exec={{exec}} %F
+Icon={{icon}}
+Terminal=false
+Categories=Utility;TextEditor;Development;
+MimeType=text/plain;text/markdown;text/html;text/css;text/x-python;text/rust;application/json;application/xml;application/sql;application/x-php;application/x-shellscript;application/toml;application/yaml;image/svg+xml;inode/directory;
+StartupWMClass=black-lux
