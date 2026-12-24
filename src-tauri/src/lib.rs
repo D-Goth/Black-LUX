@@ -143,6 +143,8 @@ pub fn lancer() -> tauri::Result<()> {
             commandes::exporter_theme,
             commandes::imprimer,
             commandes::rouvrir_fichier,
+            commandes::epingler,
+            commandes::detacher,
             garder_fenetre,
             associations::associer,
             maj::verifier_maj,

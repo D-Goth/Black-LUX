@@ -48,7 +48,7 @@ let pret = false;
 const nomDe = (chemin) => chemin.split(/[\\/]/).filter(Boolean).pop() ?? chemin;
 const parentDe = (chemin) => chemin.replace(/[\\/][^\\/]*$/, "") || "/";
 const noeud = (chemin, nom = nomDe(chemin)) => ({ chemin, nom, dossiers: null, fichiers: null, deplie: false });
-const parcourir = function* (liste = racines) {
+const parcourir = function* (liste = [...racines, ...virtuels]) {
   for (const n of liste) {
     yield n;
     if (n.dossiers) yield* parcourir(n.dossiers);
@@ -194,18 +194,23 @@ function vide() {
   ranger();
   actif = null;
   $("vide").hidden = false;
+  $("vdossier").textContent = estVirtuel(courant) ? "Ajouter des fichiers…" : "Ouvrir un dossier…";
   $("code").hidden = true;
   peindre();
 }
 
 // [ARB-01]
 async function charger(n) {
+  if (n.classeur) return true;
   const c = await appeler("lister_dossier", { chemin: n.chemin });
   if (!c) return false;
+  appliquer(n, c);
+  return true;
+}
+function appliquer(n, c) {
   const anciens = new Map((n.dossiers ?? []).map((x) => [x.chemin, x]));
   n.dossiers = c.dossiers.map((x) => anciens.get(x.chemin) ?? noeud(x.chemin, x.nom));
   n.fichiers = c.fichiers;
-  return true;
 }
 async function choisir(n) {
   const tour = ++demande;
@@ -243,7 +248,9 @@ async function accueillir(o) {
   if (!o) return;
   let premier = null;
   for (const c of o.dossiers) {
-    const n = ajouterRacine(c);
+    const visible = await reveler(c);
+    if (visible && !racines.includes(visible)) await appeler("fermer", { chemin: c });
+    const n = visible ?? ajouterRacine(c);
     n.deplie = true;
     premier ??= n;
   }
@@ -289,21 +296,29 @@ async function enregistrer(d = D(), force = false) {
 async function enregistrerSous(d = D()) {
   if (!d) return false;
   const doc = etatDe(d).doc;
-  const dossier = d.groupe !== LIBRE ? d.groupe : d.chemin ? parentDe(d.chemin) : null;
+  const dossier = d.chemin ? parentDe(d.chemin) : d.groupe === LIBRE || estVirtuel(d.groupe) ? null : d.groupe;
+  const classeur = virtuels.find((v) => v.chemin === d.groupe);
   const lu = await appeler("enregistrer_sous", { nom: d.nom, dossier, ecrit: { texte: doc.toString(), encodage: d.encodage, fins: d.fins } });
   if (!lu) return false;
   const double = docs.get(parChemin.get(lu.chemin));
   if (double && double !== d) detruire(double);
   if (d.chemin) parChemin.delete(d.chemin);
   ordre.set(d.groupe, onglets(d.groupe).filter((i) => i !== d.id));
-  const n = trouver(lu.dossier);
-  Object.assign(d, { chemin: lu.chemin, nom: lu.nom, groupe: n ? n.chemin : LIBRE, ok: doc, okEncodage: d.encodage, okFins: d.fins, empreinte: lu.empreinte, lectureSeule: false });
+  Object.assign(d, { chemin: lu.chemin, nom: lu.nom, ok: doc, okEncodage: d.encodage, okFins: d.fins, empreinte: lu.empreinte, lectureSeule: false });
   parChemin.set(d.chemin, d.id);
+  const n = classeur && (await ranger1(classeur, lu.chemin)) ? classeur : await reveler(lu.dossier);
   if (n) await charger(n);
+  d.groupe = n ? n.chemin : LIBRE;
   montrerOnglet(d);
   if (d.id === actif) {
-    courant = d.groupe;
-    langage(deviner(d.chemin, doc.line(1).text));
+    if (n && n.chemin !== courant) {
+      dernier.set(n.chemin, d.id);
+      await choisir(n);
+    }
+    if (d.id === actif) {
+      courant = d.groupe;
+      langage(deviner(d.chemin, doc.line(1).text));
+    }
   }
   peindre();
   dire(`${d.nom} enregistré.`, 2200);
@@ -388,6 +403,22 @@ function demander(texte, choix, prudent = false) {
     (prudent ? $("qchoix").firstChild : $("qchoix").lastChild).focus();
   });
 }
+async function saisir(texte, valeur, action) {
+  const i = $("qsaisie");
+  i.value = valeur;
+  i.hidden = false;
+  const attente = demander(texte, [["annuler", "Annuler"], ["oui", action]]);
+  i.focus();
+  i.select();
+  i.onkeydown = (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    reponse?.("oui");
+  };
+  const choix = await attente;
+  i.hidden = true;
+  return choix === "oui" ? i.value.trim() : null;
+}
 async function liberer(d) {
   if (!modifie(d)) return true;
   if (!(await remplir(d))) return true;
@@ -429,6 +460,7 @@ async function garderMaintenant() {
   const liste = [...docs.values()].filter((d) => d.etat || d.brouillon != null || !d.chemin || d.id === actif || d.groupe === LIBRE);
   const session = {
     dossier: courant,
+    deplies: [...parcourir()].filter((n) => n.deplie).map((n) => n.chemin).slice(0, 200),
     actif: liste.findIndex((d) => d.id === actif),
     onglets: liste.map((d) => ({
       chemin: d.chemin, nom: d.nom, groupe: d.groupe, encodage: d.encodage, fins: d.fins, empreinte: d.empreinte, langage: d.langage.nom,
@@ -451,17 +483,29 @@ async function quitter() {
     const choix = await demander("La session n'a pas pu être gardée. Les modifications non enregistrées seront perdues.", [["annuler", "Annuler"], ["quitter", "Quitter quand même"]], true);
     if (choix !== "quitter") return;
   }
+  await invoke("garder_reglages", { reglages: R }).catch(() => {});
   await invoke("garder_fenetre").catch(() => {});
   await fenetre.destroy();
 }
 
 // [AFF-01]
-function ligne(n, profondeur, racine) {
-  const sales = [...docs.values()].some((d) => d.groupe === n.chemin && modifie(d));
-  const b = el("button", { className: `dossier${n.chemin === courant ? " on" : ""}`, title: n.chemin });
+const LIMITE_ARBRE = 400;
+function ligneFichier(f, n, profondeur, sales) {
+  const p = el("span", { className: "point" });
+  p.style.background = (docs.get(parChemin.get(f.chemin))?.langage ?? deviner(f.chemin)).teinte;
+  const b = el("button", { className: `dossier fichier${D()?.chemin === f.chemin ? " on" : ""}`, title: f.chemin, onclick: () => ouvrirDans(n, f) }, p, el("span", { className: "nom", textContent: f.nom }));
+  b.style.paddingLeft = `${27 + profondeur * 14}px`;
+  b.oncontextmenu = (e) => menuFichier(e, null, f, n);
+  if (sales.has(f.chemin)) b.append(el("em", { title: "Modifications non enregistrées" }));
+  return b;
+}
+function ligne(n, profondeur, racine, sales) {
+  const couleur = couleurDe(n);
+  const b = el("button", { className: `dossier${n.chemin === courant ? " on" : ""}${couleur ? " teinte" : ""}${n.classeur ? " cree" : ""}`, title: n.classeur ? `${n.nom}, dossier créé dans Black L.U.X.` : n.chemin });
   b.style.paddingLeft = `${4 + profondeur * 14}px`;
+  if (couleur) b.style.setProperty("--repere", couleur);
   const pli = el("span", { className: `pli${n.deplie ? " ouvert" : ""}` }, icone(CHEVRON));
-  if (n.dossiers && !n.dossiers.length) pli.style.visibility = "hidden";
+  if (n.dossiers && !n.dossiers.length && !(R.arbreFichiers && n.fichiers.length)) pli.style.visibility = "hidden";
   pli.onclick = async (e) => {
     e.stopPropagation();
     if (!n.dossiers) await charger(n);
@@ -469,7 +513,14 @@ function ligne(n, profondeur, racine) {
     peindre();
   };
   b.append(pli, icone(DOSSIER), el("span", { className: "nom", textContent: n.nom }));
-  if (sales) b.append(el("em", { title: "Modifications non enregistrées" }));
+  if (sales.has(n.chemin)) b.append(el("em", { title: "Modifications non enregistrées" }));
+  const plus = el("span", { className: "plus", textContent: "•••", title: "Couleur et autres actions" });
+  plus.onclick = (e) => {
+    e.stopPropagation();
+    menuDossier(e, n, racine);
+  };
+  b.append(plus);
+  b.oncontextmenu = (e) => menuDossier(e, n, racine);
   if (racine) {
     const x = el("span", { className: "retirer", title: "Retirer ce dossier de la liste" }, icone(CROIX));
     x.onclick = (e) => {
@@ -482,18 +533,229 @@ function ligne(n, profondeur, racine) {
     n.deplie = true;
     choisir(n);
   };
-  return [b, ...(n.deplie ? (n.dossiers ?? []).flatMap((x) => ligne(x, profondeur + 1, false)) : [])];
+  if (!n.deplie) return [b];
+  const lignes = [b, ...(n.dossiers ?? []).flatMap((x) => ligne(x, profondeur + 1, false, sales))];
+  if (R.arbreFichiers && n.fichiers) {
+    lignes.push(...n.fichiers.slice(0, LIMITE_ARBRE).map((f) => ligneFichier(f, n, profondeur + 1, sales)));
+    const reste = n.fichiers.length - LIMITE_ARBRE;
+    if (reste > 0) lignes.push(el("div", { className: "dossier reste", textContent: `et ${reste} autres, par Ctrl+P` }));
+  }
+  return lignes;
 }
 function arbre() {
-  const lignes = racines.flatMap((n) => ligne(n, 0, true));
+  const defil = $("arbre").scrollTop;
+  const sales = new Set([...docs.values()].filter(modifie).flatMap((d) => [d.groupe, d.chemin]));
+  const lignes = racines.flatMap((n) => ligne(n, 0, true, sales));
+  lignes.push(...virtuels.flatMap((n) => ligne(n, 0, false, sales)));
   const libres = onglets(LIBRE);
   if (libres.length) {
     const b = el("button", { className: `dossier${courant === LIBRE ? " on" : ""}`, onclick: () => activer(onglets(LIBRE).includes(dernier.get(LIBRE)) ? dernier.get(LIBRE) : onglets(LIBRE)[0]) }, el("span", { className: "nom", textContent: "Fichiers ouverts" }));
-    if (libres.some((i) => modifie(docs.get(i)))) b.append(el("em"));
+    if (sales.has(LIBRE)) b.append(el("em"));
     b.append(el("small", { textContent: libres.length }));
     lignes.push(b);
   }
   $("arbre").replaceChildren(...lignes);
+  $("arbre").scrollTop = defil;
+}
+
+// [ARB-03]
+async function ouvrirDans(n, f) {
+  if (courant !== n.chemin) {
+    const d = docs.get(parChemin.get(f.chemin)) ?? creerDoc({ chemin: f.chemin, nom: f.nom, groupe: n.chemin });
+    dernier.set(n.chemin, d.id);
+    await choisir(n);
+  }
+  await ouvrirFichier(f.chemin);
+}
+async function deplier(chemins) {
+  const voulus = new Set(chemins);
+  const visiter = async (liste) => {
+    for (const n of liste) {
+      if (!voulus.has(n.chemin)) continue;
+      if (!n.dossiers && !(await charger(n))) continue;
+      n.deplie = true;
+      await visiter(n.dossiers);
+    }
+  };
+  await visiter([...racines, ...virtuels]);
+}
+
+// [ARB-05]
+let rafraichit = false;
+const empreinteListe = (c) => [...c.dossiers, ...c.fichiers].map((x) => x.chemin).join("\n");
+async function rafraichir() {
+  if (rafraichit || !pret) return;
+  rafraichit = true;
+  let change = false;
+  try {
+    for (const n of [...parcourir()].filter((x) => !x.classeur && x.fichiers && (x.deplie || x.chemin === courant)).slice(0, 60)) {
+      const c = await invoke("lister_dossier", { chemin: n.chemin }).catch(() => null);
+      if (!c || empreinteListe(c) === empreinteListe(n)) continue;
+      const connus = new Set(n.fichiers.map((f) => f.chemin));
+      const presents = new Set(c.fichiers.map((f) => f.chemin));
+      appliquer(n, c);
+      change = true;
+      if (n.chemin !== courant) continue;
+      for (const f of c.fichiers) if (!connus.has(f.chemin) && !parChemin.has(f.chemin) && onglets(n.chemin).length < PLAFOND_ONGLETS) montrerOnglet(creerDoc({ chemin: f.chemin, nom: f.nom, groupe: n.chemin }));
+      for (const i of [...onglets(n.chemin)]) {
+        const d = docs.get(i);
+        if (d.chemin && !presents.has(d.chemin) && connus.has(d.chemin) && !d.etat && d.brouillon == null) detruire(d);
+      }
+    }
+  } finally {
+    rafraichit = false;
+  }
+  if (change) peindre();
+}
+
+// [ARB-04]
+const NUANCES = ["#ff5c67", "#f2a65e", "#e8c93f", "#5bb974", "#4fc0cf", "#5aa7f0", "#9a7bf0", "#e07ac0"];
+const couleurDe = (n) => (n.classeur ? n.classeur.couleur : R.couleurs[n.chemin]) ?? null;
+function colorer(n, couleur) {
+  if (n.classeur) {
+    n.classeur.couleur = couleur;
+    regler({});
+  } else {
+    const couleurs = { ...R.couleurs };
+    if (couleur) couleurs[n.chemin] = couleur;
+    else delete couleurs[n.chemin];
+    regler({ couleurs });
+  }
+  arbre();
+}
+function nuancier(n) {
+  const actuelle = couleurDe(n);
+  const pastille = (titre, enfonce, action, contenu = "") => {
+    const b = el("button", { title: titre, onclick: () => action(b) }, contenu);
+    b.setAttribute("aria-label", titre);
+    b.setAttribute("aria-pressed", enfonce);
+    return b;
+  };
+  const choisirCouleur = (c) => () => (fermerMenu(), colorer(n, c));
+  const autre = (b) => {
+    const i = $("teinteDossier");
+    const { left, bottom } = b.getBoundingClientRect();
+    i.style.left = `${left}px`;
+    i.style.top = `${bottom}px`;
+    i.value = actuelle ?? NUANCES[0];
+    i.onchange = () => colorer(n, i.value);
+    fermerMenu();
+    i.click();
+  };
+  const presets = NUANCES.map((c, k) => {
+    const b = pastille(`Couleur ${k + 1}`, actuelle === c, choisirCouleur(c));
+    b.style.background = c;
+    return b;
+  });
+  return el("div", { id: "nuances" }, ...presets, pastille("Autre couleur…", !!actuelle && !NUANCES.includes(actuelle), autre, "…"), pastille("Sans couleur", !actuelle, choisirCouleur(null), "✕"));
+}
+function menuDossier(e, n, racine) {
+  e.preventDefault();
+  const actualiser = async () => ((await charger(n)) && n.chemin === courant ? choisir(n) : peindre());
+  derouler(e, n.classeur
+    ? [nuancier(n), null, ["Renommer…", "", () => renommerClasseur(n)], ["Ajouter des fichiers…", "", () => remplirClasseur(n)], null, ["Supprimer ce dossier", "", () => supprimerClasseur(n)]]
+    : [nuancier(n), null, ["Rechercher dans ce dossier", "", () => ouvrirFouille(n.chemin)], ["Actualiser", "", actualiser], ...(racine ? [["Retirer de la liste", "", () => retirerRacine(n)]] : [])]);
+}
+
+// [CLA-01]
+const VIRTUEL = "classeur:";
+const estVirtuel = (groupe) => !!groupe?.startsWith(VIRTUEL);
+let virtuels = [];
+const noeudClasseur = (c) => ({ chemin: VIRTUEL + c.id, get nom() { return c.nom; }, classeur: c, dossiers: [], fichiers: c.fichiers.map((f) => ({ chemin: f, nom: nomDe(f) })), deplie: false });
+async function creerClasseur() {
+  const nom = await saisir("Nom du nouveau dossier. Il existe seulement dans Black L.U.X., rien n'est créé sur le disque.", "", "Créer");
+  if (!nom) return null;
+  let k = R.classeurs.length + 1;
+  while (R.classeurs.some((c) => c.id === `c${k}`)) k++;
+  const c = { id: `c${k}`, nom: nom.slice(0, 60), couleur: null, fichiers: [] };
+  regler({ classeurs: [...R.classeurs, c] });
+  const n = noeudClasseur(R.classeurs.at(-1));
+  virtuels.push(n);
+  return n;
+}
+const nouveauClasseur = async () => {
+  const n = await creerClasseur();
+  if (n) await choisir(n);
+};
+async function renommerClasseur(n) {
+  const nom = await saisir("Nouveau nom du dossier, dans Black L.U.X. seulement.", n.nom, "Renommer");
+  if (!nom) return;
+  n.classeur.nom = nom.slice(0, 60);
+  regler({});
+  arbre();
+}
+async function supprimerClasseur(n) {
+  const dedans = [...docs.values()].filter((d) => d.groupe === n.chemin);
+  if (n.fichiers.length || dedans.length) {
+    const choix = await demander(`Supprimer le dossier « ${n.nom} » de Black L.U.X. ? Les fichiers restent sur le disque.`, [["annuler", "Annuler"], ["oui", "Supprimer"]], true);
+    if (choix !== "oui") return;
+  }
+  for (const d of dedans.filter(modifie)) if (!(await liberer(d))) return;
+  for (const d of dedans) {
+    if (d.id === actif) actif = null;
+    detruire(d);
+  }
+  virtuels = virtuels.filter((v) => v !== n);
+  regler({ classeurs: R.classeurs.filter((c) => c !== n.classeur) });
+  for (const f of n.classeur.fichiers) await detacher(f);
+  if (docs.has(actif)) return peindre();
+  return racines[0] ? choisir(racines[0]) : onglets(LIBRE)[0] ? activer(onglets(LIBRE)[0]) : vide();
+}
+
+// [CLA-02]
+const detacher = async (chemin) => R.classeurs.some((c) => c.fichiers.includes(chemin)) || (await appeler("detacher", { chemin }));
+async function ranger1(n, chemin) {
+  if (n.classeur.fichiers.includes(chemin)) return true;
+  if ((await appeler("epingler", { chemin })) === undefined) return false;
+  n.classeur.fichiers.push(chemin);
+  n.fichiers.push({ chemin, nom: nomDe(chemin) });
+  regler({});
+  return true;
+}
+async function rangerDans(d, n) {
+  n ??= await creerClasseur();
+  if (!n || (d.chemin && !(await ranger1(n, d.chemin)))) return peindre();
+  ordre.set(d.groupe, onglets(d.groupe).filter((i) => i !== d.id));
+  d.groupe = n.chemin;
+  montrerOnglet(d);
+  dernier.set(n.chemin, d.id);
+  n.deplie = true;
+  await choisir(n);
+}
+async function remplirClasseur(n) {
+  const o = await appeler("choisir_fichiers");
+  if (!o?.fichiers.length) return;
+  for (const f of o.fichiers) await ranger1(n, f);
+  n.deplie = true;
+  await choisir(n);
+}
+async function sortir(n, chemin) {
+  const d = docs.get(parChemin.get(chemin));
+  if (d?.groupe === n.chemin) {
+    if (!(await liberer(d))) return;
+    if (d.id === actif) actif = null;
+    detruire(d);
+  }
+  n.classeur.fichiers = n.classeur.fichiers.filter((f) => f !== chemin);
+  n.fichiers = n.fichiers.filter((f) => f.chemin !== chemin);
+  regler({});
+  await detacher(chemin);
+  if (docs.has(actif)) return peindre();
+  return onglets(n.chemin)[0] ? activer(onglets(n.chemin)[0]) : vide();
+}
+
+// [CLA-03]
+function menuFichier(e, d, f, n) {
+  e.preventDefault();
+  const chemin = d?.chemin ?? f?.chemin;
+  const cible = () => d ?? docs.get(parChemin.get(chemin)) ?? creerDoc({ chemin, nom: f.nom, groupe: n.chemin });
+  const ici = virtuels.find((v) => v.chemin === (d ? d.groupe : n?.chemin));
+  derouler(e, [
+    ...virtuels.filter((v) => v !== ici).map((v) => [`Ranger dans « ${v.nom} »`, "", () => rangerDans(cible(), v)]),
+    ["Ranger dans un nouveau dossier…", "", () => rangerDans(cible(), null)],
+    ...(ici && chemin ? [[`Retirer de « ${ici.nom} »`, "", () => sortir(ici, chemin)]] : []),
+    ...(d ? [null, ["Fermer l'onglet", "Ctrl+W", () => fermerOnglet(d.id)]] : []),
+  ]);
 }
 
 // [AFF-02]
@@ -509,7 +771,7 @@ function barreOnglets() {
       ouvre.setAttribute("aria-selected", d.id === actif);
       const ferme = el("button", { onclick: () => fermerOnglet(d.id) }, icone(CROIX));
       ferme.setAttribute("aria-label", `Fermer ${d.nom}${sale ? ", non enregistré" : ""}`);
-      const o = el("div", { className: `onglet${d.id === actif ? " on" : ""}${sale ? " sale" : ""}`, onauxclick: (e) => e.button === 1 && fermerOnglet(d.id) }, ouvre, ferme);
+      const o = el("div", { className: `onglet${d.id === actif ? " on" : ""}${sale ? " sale" : ""}`, onauxclick: (e) => e.button === 1 && fermerOnglet(d.id), oncontextmenu: (e) => menuFichier(e, d) }, ouvre, ferme);
       return o;
     }),
     el("button", { id: "plus", textContent: "＋", title: "Nouveau fichier (Ctrl+N)", onclick: nouveau }),
@@ -589,7 +851,7 @@ function apparence() {
   $("oflou").value = R.flou || "aucun";
   $("otaille").value = `${R.taille} px`;
   $("accent").value = couleurs(R)["--acc"];
-  for (const k of ["verre", "retour", "numeros", "majAuto"]) $(k).checked = R[k];
+  for (const k of ["verre", "retour", "numeros", "majAuto", "arbreFichiers"]) $(k).checked = R[k];
   $("bretour").textContent = R.retour ? "Retour auto" : "Lignes longues";
   $("themes").replaceChildren(
     ...tousLesThemes().map(([k, t]) => {
@@ -652,8 +914,8 @@ const enfonce = (id) => $(id).getAttribute("aria-pressed") === "true";
 const pluriel = (n, mot) => `${n.toLocaleString("fr")} ${mot}${n > 1 ? "s" : ""}`;
 const requeteFouille = () => ({ texte: $("fq").value, casse: enfonce("fcasse"), mot: enfonce("fmot"), regex: enfonce("fregex"), sousDossiers: enfonce("fsous") });
 
-async function ouvrirFouille() {
-  const dossier = courant && courant !== LIBRE ? courant : racines[0]?.chemin;
+async function ouvrirFouille(choisi) {
+  const dossier = typeof choisi === "string" ? choisi : courant && courant !== LIBRE && !estVirtuel(courant) ? courant : racines[0]?.chemin;
   if (!dossier) return dire("Ouvrez d'abord un dossier.");
   const s = D() ? ed.vue.state.sliceDoc(ed.vue.state.selection.main.from, ed.vue.state.selection.main.to) : "";
   if (s && !s.includes("\n")) $("fq").value = s;
@@ -967,6 +1229,7 @@ function commandes() {
     ["Nouveau fichier", "Ctrl+N", nouveau],
     ["Ouvrir des fichiers…", "Ctrl+O", ouvrirFichiers],
     ["Ouvrir un dossier…", "Ctrl+Maj+O", ouvrirDossier],
+    ["Créer un dossier dans Black L.U.X.…", "", nouveauClasseur],
     ["Enregistrer", "Ctrl+S", () => enregistrer()],
     ["Enregistrer sous…", "Ctrl+Maj+S", () => enregistrerSous()],
     ["Versions précédentes…", "", versions],
@@ -981,6 +1244,7 @@ function commandes() {
     ["Changer le langage…", "", choisirLangage],
     ["Changer l'encodage…", "", choisirEncodage],
     ["Afficher ou masquer les dossiers", "Ctrl+B", () => regler({ lateral: !R.lateral })],
+    ["Montrer ou masquer les fichiers dans l'arborescence", "", basculerFichiers],
     ["Activer ou couper le verre", "", () => regler({ verre: !R.verre })],
     ["Retour à la ligne automatique", "", () => regler({ retour: !R.retour })],
     ["Vérifier les mises à jour", "", () => verifierMaj(false)],
@@ -1042,7 +1306,7 @@ async function coller() {
 const presse = (action) => surVue(() => document.execCommand(action));
 const MENUS = {
   Fichier: () => [
-    ["Nouveau fichier", "Ctrl+N", nouveau], ["Ouvrir des fichiers…", "Ctrl+O", ouvrirFichiers], ["Ouvrir un dossier…", "Ctrl+Maj+O", ouvrirDossier], null,
+    ["Nouveau fichier", "Ctrl+N", nouveau], ["Ouvrir des fichiers…", "Ctrl+O", ouvrirFichiers], ["Ouvrir un dossier…", "Ctrl+Maj+O", ouvrirDossier], ["Créer un dossier dans Black L.U.X.…", "", nouveauClasseur], null,
     ["Enregistrer", "Ctrl+S", () => enregistrer(), !D()], ["Enregistrer sous…", "Ctrl+Maj+S", () => enregistrerSous(), !D()], ["Tout enregistrer", "", toutEnregistrer, ![...docs.values()].some(modifie)], ["Versions précédentes…", "", versions, !D()?.chemin], null,
     ["Imprimer…", "Ctrl+Maj+I", imprimer, !D()], null,
     ["Fermer l'onglet", "Ctrl+W", () => fermerOnglet(actif), !D()], ["Rouvrir l'onglet fermé", "Ctrl+Maj+T", rouvrir, !fermes.length], ["Quitter", "Alt+F4", quitter],
@@ -1057,7 +1321,7 @@ const MENUS = {
     ];
   },
   Affichage: () => [
-    [R.lateral ? "Masquer les dossiers" : "Afficher les dossiers", "Ctrl+B", () => regler({ lateral: !R.lateral })], ["Aperçu côte à côte", "Ctrl+E", basculerApercu, !(D() && genre(D().nom, D().langage.nom))], [R.retour ? "Laisser les lignes longues" : "Retour à la ligne automatique", "", () => regler({ retour: !R.retour })], null,
+    [R.lateral ? "Masquer les dossiers" : "Afficher les dossiers", "Ctrl+B", () => regler({ lateral: !R.lateral })], [R.arbreFichiers ? "Masquer les fichiers dans l'arborescence" : "Montrer les fichiers dans l'arborescence", "", basculerFichiers], ["Aperçu côte à côte", "Ctrl+E", basculerApercu, !(D() && genre(D().nom, D().langage.nom))], [R.retour ? "Laisser les lignes longues" : "Retour à la ligne automatique", "", () => regler({ retour: !R.retour })], null,
     ["Agrandir le texte", "Ctrl++", () => zoomer(1)], ["Réduire le texte", "Ctrl+-", () => zoomer(-1)], null,
     ["Changer le langage…", "", choisirLangage, !D()], ["Changer l'encodage…", "", choisirEncodage, !D()], ["Palette de commandes", "Ctrl+P", () => palette()], null,
     ["Plein écran", "F11", pleinEcran],
@@ -1066,24 +1330,23 @@ const MENUS = {
 };
 const zoomer = (n) => regler({ taille: Math.min(28, Math.max(10, R.taille + n)) });
 
+const basculerFichiers = () => {
+  regler({ arbreFichiers: !R.arbreFichiers });
+  arbre();
+};
+
 // [MEN-02]
 let menuOuvert = null;
 function fermerMenu() {
-  if (!menuOuvert) return;
-  menuOuvert.setAttribute("aria-expanded", "false");
+  menuOuvert?.setAttribute("aria-expanded", "false");
   menuOuvert = null;
   $("deroulant").hidden = true;
 }
-function ouvrirMenu(b, clavier) {
-  fermerMenu();
-  const lignes = MENUS[b.textContent];
-  if (!lignes) return;
-  menuOuvert = b;
-  b.setAttribute("aria-expanded", "true");
-  $("palette").hidden = $("apparence").hidden = true;
+function remplirMenu(lignes) {
   $("deroulant").replaceChildren(
-    ...lignes().map((l) => {
+    ...lignes.map((l) => {
       if (!l) return el("hr");
+      if (l instanceof Element) return l;
       const [nom, touche, action, inactif] = l;
       const i = el("button", { disabled: !!inactif, onclick: () => (fermerMenu(), action()) }, el("span", { textContent: nom }), el("small", { textContent: touche }));
       i.setAttribute("role", "menuitem");
@@ -1091,11 +1354,33 @@ function ouvrirMenu(b, clavier) {
       return i;
     }),
   );
+  $("palette").hidden = $("apparence").hidden = true;
+  $("deroulant").hidden = false;
+}
+function ouvrirMenu(b, clavier) {
+  fermerMenu();
+  const lignes = MENUS[b.textContent];
+  if (!lignes) return;
+  menuOuvert = b;
+  b.setAttribute("aria-expanded", "true");
+  remplirMenu(lignes());
   const { left, bottom } = b.getBoundingClientRect();
   $("deroulant").style.left = `${left}px`;
   $("deroulant").style.top = `${bottom + 9}px`;
-  $("deroulant").hidden = false;
   if (clavier) $("deroulant").querySelector("button:enabled")?.focus();
+}
+
+// [MEN-04]
+function derouler(e, lignes) {
+  fermerMenu();
+  remplirMenu(lignes);
+  const m = $("deroulant");
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = e.clientX || r.left + 20;
+  const y = e.clientY || r.bottom;
+  m.style.left = `${Math.max(6, Math.min(x, innerWidth - m.offsetWidth - 6))}px`;
+  m.style.top = `${Math.max(6, Math.min(y, innerHeight - m.offsetHeight - 6))}px`;
+  m.querySelector("button:enabled")?.focus();
 }
 const boutonsMenu = Object.keys(MENUS).map((nom) => {
   const b = el("button", { textContent: nom });
@@ -1116,7 +1401,7 @@ $("menus").append(...boutonsMenu);
 
 // [MEN-03]
 addEventListener("keydown", (e) => {
-  if (!menuOuvert) {
+  if ($("deroulant").hidden) {
     if (e.key === "F10" && !e.shiftKey) {
       e.preventDefault();
       ouvrirMenu(boutonsMenu[0], true);
@@ -1126,7 +1411,7 @@ addEventListener("keydown", (e) => {
   const liste = [...$("deroulant").querySelectorAll("button:enabled")];
   const rang = liste.indexOf(document.activeElement);
   const avecMenu = boutonsMenu.filter((b) => MENUS[b.textContent]);
-  const voisin = (n) => ouvrirMenu(avecMenu[(avecMenu.indexOf(menuOuvert) + n + avecMenu.length) % avecMenu.length], true);
+  const voisin = (n) => menuOuvert && ouvrirMenu(avecMenu[(avecMenu.indexOf(menuOuvert) + n + avecMenu.length) % avecMenu.length], true);
   const faire = {
     ArrowDown: () => liste[(rang + 1) % liste.length]?.focus(),
     ArrowUp: () => liste.at(rang <= 0 ? -1 : rang - 1)?.focus(),
@@ -1210,7 +1495,7 @@ addEventListener("keydown", (e) => {
 const clic = {
   bdossiers: () => regler({ lateral: !R.lateral }), bouvrir: ouvrirFichiers, benregistrer: () => enregistrer(), bapercu: basculerApercu, bpalette: () => palette(),
   bapparence: ouvrirOptions, breduire: () => fenetre.minimize(), bagrandir: () => fenetre.toggleMaximize(), bfermer: quitter,
-  bdossier: ouvrirDossier, vnouveau: nouveau, vdossier: ouvrirDossier, bretour: () => regler({ retour: !R.retour }), langage: choisirLangage, encodage: choisirEncodage, image: choisirImage,
+  bdossier: ouvrirDossier, bclasseur: nouveauClasseur, vnouveau: nouveau, vdossier: () => (estVirtuel(courant) ? remplirClasseur(trouver(courant)) : ouvrirDossier()), bretour: () => regler({ retour: !R.retour }), langage: choisirLangage, encodage: choisirEncodage, image: choisirImage,
   fins: () => {
     D().fins = D().fins === "LF" ? "CRLF" : "LF";
     peindre();
@@ -1221,6 +1506,7 @@ for (const [id, action] of Object.entries(clic)) $(id).onclick = action;
 for (const k of ["teinte", "teinteCode", "taille"]) $(k).oninput = () => regler({ [k]: +$(k).value });
 $("flou").onchange = () => regler({ flou: +$("flou").value });
 $("accent").onchange = () => regler({ accent: $("accent").value });
+$("arbreFichiers").onchange = () => basculerFichiers();
 for (const k of ["verre", "retour", "numeros", "majAuto"]) $(k).onchange = () => regler({ [k]: $(k).checked });
 $("pq").oninput = () => {
   rang = 0;
@@ -1255,6 +1541,8 @@ addEventListener("contextmenu", (e) => {
   if (!e.target.closest("#code, input")) e.preventDefault();
 });
 addEventListener("focus", surveiller);
+addEventListener("focus", rafraichir);
+setInterval(() => !document.hidden && rafraichir(), 4000);
 
 // [CLV-04]
 addEventListener("blur", () => setTimeout(() => {
@@ -1303,17 +1591,21 @@ async function demarrer() {
   vignettes();
   apparence();
 
-  depart.ouverts.dossiers.forEach(ajouterRacine);
+  const dedans = (c, r) => c !== r && c.startsWith(r) && (/[\\/]$/.test(r) || /[\\/]/.test(c[r.length]));
+  depart.ouverts.dossiers.filter((c) => !depart.ouverts.dossiers.some((r) => dedans(c, r))).forEach(ajouterRacine);
+  virtuels = R.classeurs.map(noeudClasseur);
   const s = depart.session;
-  const permis = (o) => !o.chemin || depart.ouverts.fichiers.includes(o.chemin) || depart.ouverts.dossiers.some((d) => o.chemin.startsWith(d));
+  const permis = (o) => !o.chemin || depart.ouverts.fichiers.includes(o.chemin) || depart.epingles.includes(o.chemin) || depart.ouverts.dossiers.some((d) => o.chemin.startsWith(d));
   const repris = s.onglets.map((o) => {
     if (!permis(o) && o.brouillon == null) return null;
-    const d = creerDoc({ ...o, chemin: permis(o) ? o.chemin : null, groupe: permis(o) ? o.groupe : LIBRE, langage: o.langage ? parNom(o.langage) : null });
+    const orphelin = estVirtuel(o.groupe) && !virtuels.some((v) => v.chemin === o.groupe);
+    const d = creerDoc({ ...o, chemin: permis(o) ? o.chemin : null, groupe: permis(o) && !orphelin ? o.groupe : LIBRE, langage: o.langage ? parNom(o.langage) : null });
     montrerOnglet(d);
     return d;
   });
   for (const chemin of depart.ouverts.fichiers) if (!parChemin.has(chemin)) montrerOnglet(creerDoc({ chemin, nom: nomDe(chemin) }));
 
+  await deplier(s.deplies);
   const choisi = repris[s.actif];
   const cible = s.dossier && s.dossier !== LIBRE ? await reveler(s.dossier) : null;
   repris.forEach((d, i) => d && s.onglets[i].dernier && dernier.set(d.groupe, d.id));
@@ -1336,6 +1628,7 @@ async function demarrer() {
 
 // [ARB-02]
 async function reveler(chemin) {
+  if (estVirtuel(chemin)) return virtuels.find((v) => v.chemin === chemin) ?? null;
   let n = racines.find((r) => chemin === r.chemin || (chemin.startsWith(r.chemin) && /[\\/]/.test(chemin[r.chemin.length] + r.chemin.at(-1))));
   while (n && n.chemin !== chemin) {
     if (!(await charger(n))) return null;

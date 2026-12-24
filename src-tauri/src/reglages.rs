@@ -1,6 +1,7 @@
 use crate::encodage::{Encodage, Fins};
 use crate::themes;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 // [REG-01]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -21,6 +22,26 @@ pub struct Reglages {
     pub lateral: bool,
     pub maj_auto: bool,
     pub maj_ignoree: Option<String>,
+    pub arbre_fichiers: bool,
+    pub couleurs: BTreeMap<String, String>,
+    pub classeurs: Vec<Classeur>,
+}
+
+// [REG-03]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Classeur {
+    pub id: String,
+    pub nom: String,
+    pub couleur: Option<String>,
+    pub fichiers: Vec<String>,
+}
+
+const COULEURS: usize = 1000;
+const CLASSEURS: usize = 200;
+
+fn couleur_valide(c: &str) -> bool {
+    c.len() == 7 && c.starts_with('#') && c[1..].bytes().all(|o| o.is_ascii_hexdigit())
 }
 
 impl Default for Reglages {
@@ -41,6 +62,9 @@ impl Default for Reglages {
             lateral: true,
             maj_auto: true,
             maj_ignoree: None,
+            arbre_fichiers: false,
+            couleurs: BTreeMap::new(),
+            classeurs: Vec::new(),
         }
     }
 }
@@ -64,9 +88,21 @@ impl Reglages {
         self.flou = self.flou.min(20);
         self.taille = self.taille.clamp(10, 28);
         self.partage = self.partage.clamp(20, 80);
-        self.accent = self.accent.filter(|a| {
-            a.len() == 7 && a.starts_with('#') && a[1..].bytes().all(|o| o.is_ascii_hexdigit())
+        self.accent = self.accent.filter(|a| couleur_valide(a));
+        self.couleurs = self
+            .couleurs
+            .into_iter()
+            .filter(|(_, c)| couleur_valide(c))
+            .take(COULEURS)
+            .collect();
+        self.classeurs.retain_mut(|c| {
+            c.nom = c.nom.trim().chars().take(60).collect();
+            c.couleur = c.couleur.take().filter(|c| couleur_valide(c));
+            themes::identifiant_valide(&c.id)
+                && !c.nom.is_empty()
+                && !c.nom.chars().any(char::is_control)
         });
+        self.classeurs.truncate(CLASSEURS);
         self
     }
 }
@@ -78,6 +114,7 @@ pub struct Session {
     pub dossier: Option<String>,
     pub actif: Option<usize>,
     pub onglets: Vec<Onglet>,
+    pub deplies: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -109,6 +146,20 @@ mod tests {
                 ..Reglages::default()
             }
         );
+    }
+
+    #[test]
+    fn couleurs_et_classeurs_invalides_sont_retires() {
+        let r: Reglages = serde_json::from_str(
+            r##"{"couleurs":{"/a":"rouge","/b":"#00ff00"},
+                "classeurs":[{"id":"c1","nom":" Boulot ","couleur":"x"},{"id":"../x","nom":"a"},{"id":"c2"}]}"##,
+        )
+        .unwrap();
+        let r = r.borner();
+        assert_eq!(r.couleurs.len(), 1);
+        assert_eq!(r.classeurs.len(), 1);
+        assert_eq!(r.classeurs[0].nom, "Boulot");
+        assert_eq!(r.classeurs[0].couleur, None);
     }
 
     #[test]

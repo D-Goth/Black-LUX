@@ -25,7 +25,7 @@
 <button id="bagrandir" class="fen" aria-label="Agrandir"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
 <button id="bfermer" class="fen rouge" aria-label="Fermer la fenêtre"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 </header>
-<nav id="cote" class="verre" aria-label="Dossiers"><h2>Dossiers</h2><div id="arbre"></div><button id="bdossier" class="contour">Ouvrir un dossier…</button></nav>
+<nav id="cote" class="verre" aria-label="Dossiers"><h2>Dossiers</h2><div id="arbre"></div><button id="bdossier" class="contour">Ouvrir un dossier…</button><button id="bclasseur" class="contour" title="Un dossier à vous, seulement dans Black L.U.X.">Créer un dossier…</button></nav>
 <main id="corps" class="verre">
 <div id="onglets" role="tablist"></div>
 <div id="duo">
@@ -63,6 +63,7 @@
 <label>Retour à la ligne automatique<input type="checkbox" id="retour"></label>
 <label>Numéros de ligne<input type="checkbox" id="numeros"></label>
 <h2>Fichiers</h2>
+<label>Montrer les fichiers dans l'arborescence<input type="checkbox" id="arbreFichiers"></label>
 <p id="faide"></p>
 <button id="fassocier" class="contour">Associer des types de fichiers…</button>
 <h2>Mises à jour</h2>
@@ -90,9 +91,10 @@
 <b id="mtitre"></b><div id="mnotes"></div><progress id="mpart" max="100" hidden></progress>
 <div id="mchoix"><button id="mignorer">Ignorer cette version</button><button id="mtard">Plus tard</button><button id="mvoir">Voir sur GitHub</button><button id="minstaller" class="fort">Installer et redémarrer</button></div>
 </section>
+<input type="color" id="teinteDossier" tabindex="-1" aria-label="Couleur du dossier">
 <div id="deroulant" class="verre volet" role="menu" hidden></div>
 <div id="message" class="verre" role="status" hidden></div>
-<dialog id="question" class="verre"><p id="qtexte"></p><div id="qchoix"></div></dialog>
+<dialog id="question" class="verre"><p id="qtexte"></p><input type="text" id="qsaisie" maxlength="60" autocomplete="off" spellcheck="false" aria-labelledby="qtexte" hidden><div id="qchoix"></div></dialog>
 <article id="papier"></article>
 <script src="app.js"></script>
 </body>

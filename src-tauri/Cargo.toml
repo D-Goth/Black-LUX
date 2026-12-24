@@ -1,6 +1,6 @@
 [package]
 name = "black-lux"
-version = "0.2.0"
+version = "0.3.0"
 description = "Black L.U.X. : Lightweight Universal teXt editor"
 authors = ["Black-Lab"]
 license = "GPL-3.0-only"
