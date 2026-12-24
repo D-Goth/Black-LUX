@@ -1,9 +1,10 @@
-import { openSearchPanel } from "./recherche.js";
+import { closeSearchPanel, openSearchPanel } from "./recherche.js";
 import { copyLineDown, creer, redo, selectAll, texteDe, toggleComment, trier, undo } from "./editeur.js";
 import { LANGAGES, deviner, parNom } from "./langages.js";
 import { apercu, enHtml, genre } from "./apercu.js";
 import { assainir, feuilleCode } from "./impression.js";
 import { INTERFACE, PREFIXE, SYNTAXE, contraste, couleurs, essayer, estPerso, ranger as rangerThemes, themeDe, tousLesThemes } from "./themes.js";
+import { LANGUES, T, choisirLangue, locale, touche, traduireErreur, traduirePage } from "./langue.js";
 import { FONDS, aPerso, exporter, flou, importer, net, vignette } from "./fonds.js";
 
 const { invoke } = window.__TAURI__.core;
@@ -67,7 +68,7 @@ const D = () => docs.get(actif);
 // [MSG-01]
 let minuterie;
 function dire(texte, duree = 4000) {
-  $("message").textContent = texte;
+  $("message").textContent = T(texte);
   $("message").hidden = false;
   clearTimeout(minuterie);
   minuterie = setTimeout(() => ($("message").hidden = true), duree);
@@ -76,7 +77,7 @@ const appeler = async (commande, args) => {
   try {
     return await invoke(commande, args);
   } catch (e) {
-    dire(String(e), 7000);
+    dire(traduireErreur(e), 7000);
     return undefined;
   }
 };
@@ -128,10 +129,10 @@ async function remplir(d) {
     lu = await invoke("lire_fichier", { chemin: d.chemin });
   } catch (e) {
     if (d.brouillon == null) {
-      dire(`${d.nom} : ${e}`, 7000);
+      dire(T("{nom} : {erreur}", { nom: d.nom, erreur: traduireErreur(e) }), 7000);
       return false;
     }
-    dire(`${d.nom} n'est plus lisible sur le disque. Vos modifications sont conservées ici.`, 7000);
+    dire(T("{nom} n'est plus lisible sur le disque. Vos modifications sont conservées ici.", { nom: d.nom }), 7000);
   }
   if (d.etat) return true;
   const reprise = d.brouillon != null;
@@ -145,9 +146,9 @@ async function remplir(d) {
       d.fins = lu.fins;
       d.empreinte = lu.empreinte;
       if (d.langage === LANGAGES[0]) d.langage = deviner(d.chemin, lu.texte.slice(0, 200));
-      if (lu.mixtes) dire(`${d.nom} mélange plusieurs fins de ligne. Elles seront unifiées en ${lu.fins} à l'enregistrement.`, 7000);
+      if (lu.mixtes) dire(T("{nom} mélange plusieurs fins de ligne. Elles seront unifiées en {fins} à l'enregistrement.", { nom: d.nom, fins: lu.fins }), 7000);
     } else if (d.empreinte !== lu.empreinte) {
-      dire(`${d.nom} a changé sur le disque depuis vos modifications.`, 7000);
+      dire(T("{nom} a changé sur le disque depuis vos modifications.", { nom: d.nom }), 7000);
     }
   }
   d.etat = ed.etat(reprise ? d.brouillon : lu.texte, d.langage, d.curseur);
@@ -194,7 +195,7 @@ function vide() {
   ranger();
   actif = null;
   $("vide").hidden = false;
-  $("vdossier").textContent = estVirtuel(courant) ? "Ajouter des fichiers…" : "Ouvrir un dossier…";
+  $("vdossier").textContent = T(estVirtuel(courant) ? "Ajouter des fichiers…" : "Ouvrir un dossier…");
   $("code").hidden = true;
   peindre();
 }
@@ -226,7 +227,7 @@ async function choisir(n) {
   });
   const autres = onglets(n.chemin).filter((i) => !ids.includes(i) && docs.has(i) && (docs.get(i).etat || !docs.get(i).chemin || docs.get(i).brouillon != null));
   ordre.set(n.chemin, [...ids, ...autres]);
-  if (n.fichiers.length > PLAFOND_ONGLETS) dire(`${n.fichiers.length} fichiers dans ce dossier : les ${PLAFOND_ONGLETS} premiers sont en onglets, les autres par Ctrl+P.`, 6000);
+  if (n.fichiers.length > PLAFOND_ONGLETS) dire(T("{n} fichiers dans ce dossier : les {max} premiers sont en onglets, les autres par Ctrl+P.", { n: n.fichiers.length, max: PLAFOND_ONGLETS }), 6000);
   const l = onglets(n.chemin);
   const suite = l.includes(dernier.get(n.chemin)) ? dernier.get(n.chemin) : l[0];
   return suite ? activer(suite) : vide();
@@ -283,14 +284,14 @@ async function enregistrer(d = D(), force = false) {
   const res = await appeler("enregistrer", { chemin: d.chemin, ecrit: { texte: doc.toString(), encodage, fins }, empreinte: force ? null : d.empreinte });
   if (!res) return false;
   if (res.etat === "conflit") {
-    const choix = await demander(`${d.nom} a été modifié ou supprimé par un autre programme depuis son ouverture.`, [["annuler", "Annuler"], ["recharger", "Reprendre la version du disque"], ["forcer", "Enregistrer la mienne"]], true);
+    const choix = await demander(T("{nom} a été modifié ou supprimé par un autre programme depuis son ouverture.", { nom: d.nom }), [["annuler", "Annuler"], ["recharger", "Reprendre la version du disque"], ["forcer", "Enregistrer la mienne"]], true);
     if (choix === "forcer") return enregistrer(d, true);
     if (choix === "recharger") await recharger(d);
     return false;
   }
   Object.assign(d, { ok: doc, okEncodage: encodage, okFins: fins, empreinte: res.empreinte });
   peindre();
-  dire(`${d.nom} enregistré.`, 2200);
+  dire(T("{nom} enregistré.", { nom: d.nom }), 2200);
   return true;
 }
 async function enregistrerSous(d = D()) {
@@ -321,7 +322,7 @@ async function enregistrerSous(d = D()) {
     }
   }
   peindre();
-  dire(`${d.nom} enregistré.`, 2200);
+  dire(T("{nom} enregistré.", { nom: d.nom }), 2200);
   return true;
 }
 
@@ -343,10 +344,10 @@ async function surveiller() {
     if (!docs.has(d.id) || actuelles[i] === d.empreinte || actuelles[i] === d.signale) continue;
     if (actuelles[i] && !modifie(d)) {
       await recharger(d);
-      if (d.id === actif) dire(`${d.nom} a changé sur le disque, il a été rechargé.`);
+      if (d.id === actif) dire(T("{nom} a changé sur le disque, il a été rechargé.", { nom: d.nom }));
     } else {
       d.signale = actuelles[i];
-      dire(actuelles[i] ? `${d.nom} a changé sur le disque alors que vous l'avez modifié ici.` : `${d.nom} n'existe plus sur le disque.`, 7000);
+      dire(actuelles[i] ? T("{nom} a changé sur le disque alors que vous l'avez modifié ici.", { nom: d.nom }) : T("{nom} n'existe plus sur le disque.", { nom: d.nom }), 7000);
     }
   }
 }
@@ -378,8 +379,8 @@ async function versions() {
   const liste = await appeler("lister_versions", { chemin: d.chemin });
   if (!liste) return;
   if (!liste.length) return dire("Aucune version précédente : elles sont créées à chaque enregistrement.");
-  const date = new Intl.DateTimeFormat("fr", { dateStyle: "full", timeStyle: "medium" });
-  palette("Version à rétablir", liste.map((v) => [`Remplacée le ${date.format(v.id)}`, `${v.taille.toLocaleString("fr")} octets`, async () => {
+  const date = new Intl.DateTimeFormat(locale(), { dateStyle: "full", timeStyle: "medium" });
+  palette("Version à rétablir", liste.map((v) => [T("Remplacée le {date}", { date: date.format(v.id) }), T("{n} {n|octet|octets}", { n: v.taille }), async () => {
     const texte = await appeler("lire_version", { chemin: d.chemin, id: v.id });
     if (texte === undefined || d.id !== actif) return;
     ed.remplacer(texte);
@@ -397,8 +398,8 @@ function demander(texte, choix, prudent = false) {
       $("question").close();
       ok(v);
     };
-    $("qtexte").textContent = texte;
-    $("qchoix").replaceChildren(...choix.map(([v, t], i) => el("button", { textContent: t, className: i === choix.length - 1 ? "fort" : "", onclick: () => reponse?.(v) })));
+    $("qtexte").textContent = T(texte);
+    $("qchoix").replaceChildren(...choix.map(([v, t], i) => el("button", { textContent: T(t), className: i === choix.length - 1 ? "fort" : "", onclick: () => reponse?.(v) })));
     $("question").showModal();
     (prudent ? $("qchoix").firstChild : $("qchoix").lastChild).focus();
   });
@@ -422,7 +423,7 @@ async function saisir(texte, valeur, action) {
 async function liberer(d) {
   if (!modifie(d)) return true;
   if (!(await remplir(d))) return true;
-  const choix = await demander(`Enregistrer les modifications de ${d.nom} avant de fermer\u00a0?`, [["annuler", "Annuler"], ["non", "Ne pas enregistrer"], ["oui", "Enregistrer"]]);
+  const choix = await demander(T("Enregistrer les modifications de {nom} avant de fermer\u00a0?", { nom: d.nom }), [["annuler", "Annuler"], ["non", "Ne pas enregistrer"], ["oui", "Enregistrer"]]);
   return choix === "non" || (choix === "oui" && (await enregistrer(d)));
 }
 async function fermerOnglet(id) {
@@ -441,8 +442,9 @@ async function fermerOnglet(id) {
 }
 function nouveau() {
   let n = 1;
-  while ([...docs.values()].some((d) => d.nom === `sans-titre-${n}.txt`)) n++;
-  const d = creerDoc({ nom: `sans-titre-${n}.txt`, groupe: courant ?? LIBRE });
+  const nom = () => T("sans-titre-{n}.txt", { n: String(n) });
+  while ([...docs.values()].some((d) => d.nom === nom())) n++;
+  const d = creerDoc({ nom: nom(), groupe: courant ?? LIBRE });
   montrerOnglet(d);
   return activer(d.id);
 }
@@ -474,7 +476,7 @@ async function garderMaintenant() {
     await invoke("garder_session", { session });
     return true;
   } catch (e) {
-    dire(`La session n'a pas pu être gardée : ${e}`, 7000);
+    dire(T("La session n'a pas pu être gardée : {erreur}", { erreur: traduireErreur(e) }), 7000);
     return false;
   }
 }
@@ -496,12 +498,12 @@ function ligneFichier(f, n, profondeur, sales) {
   const b = el("button", { className: `dossier fichier${D()?.chemin === f.chemin ? " on" : ""}`, title: f.chemin, onclick: () => ouvrirDans(n, f) }, p, el("span", { className: "nom", textContent: f.nom }));
   b.style.paddingLeft = `${27 + profondeur * 14}px`;
   b.oncontextmenu = (e) => menuFichier(e, null, f, n);
-  if (sales.has(f.chemin)) b.append(el("em", { title: "Modifications non enregistrées" }));
+  if (sales.has(f.chemin)) b.append(el("em", { title: T("Modifications non enregistrées") }));
   return b;
 }
 function ligne(n, profondeur, racine, sales) {
   const couleur = couleurDe(n);
-  const b = el("button", { className: `dossier${n.chemin === courant ? " on" : ""}${couleur ? " teinte" : ""}${n.classeur ? " cree" : ""}`, title: n.classeur ? `${n.nom}, dossier créé dans Black L.U.X.` : n.chemin });
+  const b = el("button", { className: `dossier${n.chemin === courant ? " on" : ""}${couleur ? " teinte" : ""}${n.classeur ? " cree" : ""}`, title: n.classeur ? T("{nom}, dossier créé dans Black L.U.X.", { nom: n.nom }) : n.chemin });
   b.style.paddingLeft = `${4 + profondeur * 14}px`;
   if (couleur) b.style.setProperty("--repere", couleur);
   const pli = el("span", { className: `pli${n.deplie ? " ouvert" : ""}` }, icone(CHEVRON));
@@ -513,8 +515,8 @@ function ligne(n, profondeur, racine, sales) {
     peindre();
   };
   b.append(pli, icone(DOSSIER), el("span", { className: "nom", textContent: n.nom }));
-  if (sales.has(n.chemin)) b.append(el("em", { title: "Modifications non enregistrées" }));
-  const plus = el("span", { className: "plus", textContent: "•••", title: "Couleur et autres actions" });
+  if (sales.has(n.chemin)) b.append(el("em", { title: T("Modifications non enregistrées") }));
+  const plus = el("span", { className: "plus", textContent: "•••", title: T("Couleur et autres actions") });
   plus.onclick = (e) => {
     e.stopPropagation();
     menuDossier(e, n, racine);
@@ -522,7 +524,7 @@ function ligne(n, profondeur, racine, sales) {
   b.append(plus);
   b.oncontextmenu = (e) => menuDossier(e, n, racine);
   if (racine) {
-    const x = el("span", { className: "retirer", title: "Retirer ce dossier de la liste" }, icone(CROIX));
+    const x = el("span", { className: "retirer", title: T("Retirer ce dossier de la liste") }, icone(CROIX));
     x.onclick = (e) => {
       e.stopPropagation();
       retirerRacine(n);
@@ -538,7 +540,7 @@ function ligne(n, profondeur, racine, sales) {
   if (R.arbreFichiers && n.fichiers) {
     lignes.push(...n.fichiers.slice(0, LIMITE_ARBRE).map((f) => ligneFichier(f, n, profondeur + 1, sales)));
     const reste = n.fichiers.length - LIMITE_ARBRE;
-    if (reste > 0) lignes.push(el("div", { className: "dossier reste", textContent: `et ${reste} autres, par Ctrl+P` }));
+    if (reste > 0) lignes.push(el("div", { className: "dossier reste", textContent: T("et {n} {n|autre|autres}, par Ctrl+P", { n: reste }) }));
   }
   return lignes;
 }
@@ -549,7 +551,7 @@ function arbre() {
   lignes.push(...virtuels.flatMap((n) => ligne(n, 0, false, sales)));
   const libres = onglets(LIBRE);
   if (libres.length) {
-    const b = el("button", { className: `dossier${courant === LIBRE ? " on" : ""}`, onclick: () => activer(onglets(LIBRE).includes(dernier.get(LIBRE)) ? dernier.get(LIBRE) : onglets(LIBRE)[0]) }, el("span", { className: "nom", textContent: "Fichiers ouverts" }));
+    const b = el("button", { className: `dossier${courant === LIBRE ? " on" : ""}`, onclick: () => activer(onglets(LIBRE).includes(dernier.get(LIBRE)) ? dernier.get(LIBRE) : onglets(LIBRE)[0]) }, el("span", { className: "nom", textContent: T("Fichiers ouverts") }));
     if (sales.has(LIBRE)) b.append(el("em"));
     b.append(el("small", { textContent: libres.length }));
     lignes.push(b);
@@ -643,11 +645,11 @@ function nuancier(n) {
     i.click();
   };
   const presets = NUANCES.map((c, k) => {
-    const b = pastille(`Couleur ${k + 1}`, actuelle === c, choisirCouleur(c));
+    const b = pastille(T("Couleur {n}", { n: k + 1 }), actuelle === c, choisirCouleur(c));
     b.style.background = c;
     return b;
   });
-  return el("div", { id: "nuances" }, ...presets, pastille("Autre couleur…", !!actuelle && !NUANCES.includes(actuelle), autre, "…"), pastille("Sans couleur", !actuelle, choisirCouleur(null), "✕"));
+  return el("div", { id: "nuances" }, ...presets, pastille(T("Autre couleur…"), !!actuelle && !NUANCES.includes(actuelle), autre, "…"), pastille(T("Sans couleur"), !actuelle, choisirCouleur(null), "✕"));
 }
 function menuDossier(e, n, racine) {
   e.preventDefault();
@@ -687,7 +689,7 @@ async function renommerClasseur(n) {
 async function supprimerClasseur(n) {
   const dedans = [...docs.values()].filter((d) => d.groupe === n.chemin);
   if (n.fichiers.length || dedans.length) {
-    const choix = await demander(`Supprimer le dossier « ${n.nom} » de Black L.U.X. ? Les fichiers restent sur le disque.`, [["annuler", "Annuler"], ["oui", "Supprimer"]], true);
+    const choix = await demander(T("Supprimer le dossier « {nom} » de Black L.U.X. ? Les fichiers restent sur le disque.", { nom: n.nom }), [["annuler", "Annuler"], ["oui", "Supprimer"]], true);
     if (choix !== "oui") return;
   }
   for (const d of dedans.filter(modifie)) if (!(await liberer(d))) return;
@@ -751,9 +753,9 @@ function menuFichier(e, d, f, n) {
   const cible = () => d ?? docs.get(parChemin.get(chemin)) ?? creerDoc({ chemin, nom: f.nom, groupe: n.chemin });
   const ici = virtuels.find((v) => v.chemin === (d ? d.groupe : n?.chemin));
   derouler(e, [
-    ...virtuels.filter((v) => v !== ici).map((v) => [`Ranger dans « ${v.nom} »`, "", () => rangerDans(cible(), v)]),
+    ...virtuels.filter((v) => v !== ici).map((v) => [T("Ranger dans « {nom} »", { nom: v.nom }), "", () => rangerDans(cible(), v)]),
     ["Ranger dans un nouveau dossier…", "", () => rangerDans(cible(), null)],
-    ...(ici && chemin ? [[`Retirer de « ${ici.nom} »`, "", () => sortir(ici, chemin)]] : []),
+    ...(ici && chemin ? [[T("Retirer de « {nom} »", { nom: ici.nom }), "", () => sortir(ici, chemin)]] : []),
     ...(d ? [null, ["Fermer l'onglet", "Ctrl+W", () => fermerOnglet(d.id)]] : []),
   ]);
 }
@@ -770,11 +772,11 @@ function barreOnglets() {
       const ouvre = el("button", { role: "tab", title: d.chemin ?? d.nom, onclick: () => activer(d.id) }, point, d.nom);
       ouvre.setAttribute("aria-selected", d.id === actif);
       const ferme = el("button", { onclick: () => fermerOnglet(d.id) }, icone(CROIX));
-      ferme.setAttribute("aria-label", `Fermer ${d.nom}${sale ? ", non enregistré" : ""}`);
+      ferme.setAttribute("aria-label", T(sale ? "Fermer {nom}, non enregistré" : "Fermer {nom}", { nom: d.nom }));
       const o = el("div", { className: `onglet${d.id === actif ? " on" : ""}${sale ? " sale" : ""}`, onauxclick: (e) => e.button === 1 && fermerOnglet(d.id), oncontextmenu: (e) => menuFichier(e, d) }, ouvre, ferme);
       return o;
     }),
-    el("button", { id: "plus", textContent: "＋", title: "Nouveau fichier (Ctrl+N)", onclick: nouveau }),
+    el("button", { id: "plus", textContent: "＋", title: T("Nouveau fichier (Ctrl+N)"), onclick: nouveau }),
   );
   $("onglets").scrollLeft = defil;
 }
@@ -788,11 +790,11 @@ function etatBarre() {
   const { head, from, to } = s.selection.main;
   const l = s.doc.lineAt(head);
   const total = s.selection.ranges.length;
-  $("position").textContent = `Ligne ${l.number}, col. ${head - l.from + 1}${total > 1 ? ` (${total} curseurs)` : to > from ? ` (${to - from} sélectionnés)` : ""}`;
-  $("longueur").textContent = `${s.doc.lines.toLocaleString("fr")} ligne${s.doc.lines > 1 ? "s" : ""}${d.lectureSeule ? ", lecture seule" : ""}`;
+  $("position").textContent = T("Ligne {l}, col. {c}", { l: String(l.number), c: String(head - l.from + 1) }) + (total > 1 ? ` (${T("{n} curseurs", { n: total })})` : to > from ? ` (${T("{n} {n|sélectionné|sélectionnés}", { n: to - from })})` : "");
+  $("longueur").textContent = T(d.lectureSeule ? "{n} {n|ligne|lignes}, lecture seule" : "{n} {n|ligne|lignes}", { n: s.doc.lines });
   $("fins").textContent = d.fins;
   $("encodage").textContent = d.encodage;
-  $("langage").textContent = d.langage.nom;
+  $("langage").textContent = T(d.langage.nom);
 }
 
 // [AFF-04]
@@ -831,6 +833,7 @@ function peindreFond() {
   $("fond").style.backgroundImage = `url(${net(R.fond)})`;
   document.documentElement.style.setProperty("--blur", `url(${flou(R.fond, R.flou)})`);
 }
+const nomTheme = (cle, t) => (cle.startsWith(PREFIXE) ? t.nom : T(t.nom));
 function apparence() {
   const racine = document.documentElement;
   for (const [k, v] of Object.entries(couleurs(R))) racine.style.setProperty(k, v);
@@ -846,13 +849,13 @@ function apparence() {
   ed.vue.requestMeasure();
   $("rverre").hidden = !R.verre;
   for (const k of ["teinte", "teinteCode", "flou", "taille"]) $(k).value = R[k];
-  $("oteinte").value = `${R.teinte} %`;
-  $("oteinteCode").value = `${R.teinteCode} %`;
-  $("oflou").value = R.flou || "aucun";
+  $("oteinte").value = T("{n} %", { n: R.teinte });
+  $("oteinteCode").value = T("{n} %", { n: R.teinteCode });
+  $("oflou").value = R.flou || T("aucun");
   $("otaille").value = `${R.taille} px`;
   $("accent").value = couleurs(R)["--acc"];
   for (const k of ["verre", "retour", "numeros", "majAuto", "arbreFichiers"]) $(k).checked = R[k];
-  $("bretour").textContent = R.retour ? "Retour auto" : "Lignes longues";
+  $("bretour").textContent = T(R.retour ? "Retour auto" : "Lignes longues");
   $("themes").replaceChildren(
     ...tousLesThemes().map(([k, t]) => {
       const a = el("i", { textContent: "let " });
@@ -861,7 +864,7 @@ function apparence() {
       const s = el("b", { textContent: '"a"' });
       s.style.color = t.syntaxe.chaine.couleur;
       a.append(s);
-      const b = el("button", { onclick: () => regler({ theme: k, accent: null }) }, a, el("span", { textContent: t.nom }));
+      const b = el("button", { onclick: () => regler({ theme: k, accent: null }) }, a, el("span", { textContent: nomTheme(k, t) }));
       b.setAttribute("aria-pressed", k === R.theme);
       return b;
     }),
@@ -875,7 +878,7 @@ function vignettes() {
     ...cles.map((k) => {
       const i = el("i");
       i.style.backgroundImage = `url(${vignette(k)})`;
-      const b = el("button", { onclick: () => regler({ fond: k, verre: true }) }, i, el("span", { textContent: k === "perso" ? "Votre image" : FONDS[k][0] }));
+      const b = el("button", { onclick: () => regler({ fond: k, verre: true }) }, i, el("span", { textContent: T(k === "perso" ? "Votre image" : FONDS[k][0]) }));
       b.dataset.cle = k;
       return b;
     }),
@@ -911,7 +914,6 @@ let trouvailles = null;
 let coches = new Set();
 let fouilleAttente;
 const enfonce = (id) => $(id).getAttribute("aria-pressed") === "true";
-const pluriel = (n, mot) => `${n.toLocaleString("fr")} ${mot}${n > 1 ? "s" : ""}`;
 const requeteFouille = () => ({ texte: $("fq").value, casse: enfonce("fcasse"), mot: enfonce("fmot"), regex: enfonce("fregex"), sousDossiers: enfonce("fsous") });
 
 async function ouvrirFouille(choisi) {
@@ -936,15 +938,15 @@ async function fouiller() {
   const requete = requeteFouille();
   trouvailles = null;
   if (!requete.texte) {
-    $("fbilan").textContent = `Dossier : ${nomDe(fouilleDossier)}`;
+    $("fbilan").textContent = T("Dossier : {nom}", { nom: nomDe(fouilleDossier) });
     return dessinerFouille();
   }
-  $("fbilan").textContent = "Recherche…";
+  $("fbilan").textContent = T("Recherche…");
   let res;
   try {
     res = await invoke("chercher_dossier", { chemin: fouilleDossier, requete });
   } catch (e) {
-    $("fbilan").textContent = String(e);
+    $("fbilan").textContent = traduireErreur(e);
     return dessinerFouille();
   }
   if (!res) return;
@@ -952,11 +954,11 @@ async function fouiller() {
   fouilleRequete = requete;
   coches = new Set(res.fichiers.map((f) => f.chemin));
   const notes = [
-    res.tronque && "liste incomplète, précisez la recherche",
-    res.illisibles && `${pluriel(res.illisibles, "élément")} illisible${res.illisibles > 1 ? "s" : ""}`,
-    res.ignores && `dossiers techniques ignorés (.git, node_modules, target, vendor…)`,
+    res.tronque && T("liste incomplète, précisez la recherche"),
+    res.illisibles && T("{n} {n|élément illisible|éléments illisibles}", { n: res.illisibles }),
+    res.ignores && T("dossiers techniques ignorés (.git, node_modules, target, vendor…)"),
   ].filter(Boolean);
-  $("fbilan").textContent = [`${res.total ? pluriel(res.total, "résultat") : "Aucun résultat"}${res.total ? ` dans ${pluriel(res.fichiers.length, "fichier")}` : ""} · ${nomDe(fouilleDossier)}`, ...notes].join(" · ");
+  $("fbilan").textContent = [res.total ? T("{n} {n|résultat|résultats} dans {f} {f|fichier|fichiers}", { n: res.total, f: res.fichiers.length }) : T("Aucun résultat"), nomDe(fouilleDossier), ...notes].join(" · ");
   dessinerFouille();
 }
 
@@ -965,8 +967,8 @@ function dessinerFouille() {
   $("ftout").disabled = !trouvailles?.total;
   $("fliste").replaceChildren(
     ...(trouvailles?.fichiers ?? []).map((f, rang) => {
-      const coche = el("input", { type: "checkbox", checked: true, title: "Inclure dans le remplacement" });
-      coche.setAttribute("aria-label", `Inclure ${f.relatif} dans le remplacement`);
+      const coche = el("input", { type: "checkbox", checked: true, title: T("Inclure dans le remplacement") });
+      coche.setAttribute("aria-label", T("Inclure {nom} dans le remplacement", { nom: f.relatif }));
       coche.onclick = (e) => e.stopPropagation();
       coche.onchange = () => coches[coche.checked ? "add" : "delete"](f.chemin);
       const d = el("details", { open: rang < 30 }, el("summary", {}, coche, el("span", { textContent: f.relatif }), el("small", { textContent: f.occurrences.length })));
@@ -1000,10 +1002,13 @@ async function toutRemplacer() {
   const choisis = trouvailles.fichiers.filter((f) => coches.has(f.chemin));
   if (!choisis.length) return dire("Aucun fichier coché.");
   const sales = choisis.map((f) => docs.get(parChemin.get(f.chemin))).filter((d) => d && modifie(d));
-  if (sales.length) return dire(`Enregistrez d'abord : ${sales.map((d) => d.nom).join(", ")}.`, 7000);
+  if (sales.length) return dire(T("Enregistrez d'abord : {noms}.", { noms: sales.map((d) => d.nom).join(", ") }), 7000);
   const total = choisis.reduce((n, f) => n + f.occurrences.length, 0);
-  const par = remplacement ? `par « ${remplacement} »` : "par rien (suppression)";
-  const choix = await demander(`Remplacer ${pluriel(total, "occurrence")} de « ${requete.texte} » ${par} dans ${pluriel(choisis.length, "fichier")}\u00a0? L'ancienne version de chaque fichier sera conservée.`, [["annuler", "Annuler"], ["oui", "Remplacer"]], true);
+  const valeurs = { n: total, texte: requete.texte, par: remplacement, f: choisis.length };
+  const demande = remplacement
+    ? T("Remplacer {n} {n|occurrence|occurrences} de « {texte} » par « {par} » dans {f} {f|fichier|fichiers}\u00a0?", valeurs)
+    : T("Supprimer {n} {n|occurrence|occurrences} de « {texte} » dans {f} {f|fichier|fichiers}\u00a0?", valeurs);
+  const choix = await demander(`${demande} ${T("L'ancienne version de chaque fichier sera conservée.")}`, [["annuler", "Annuler"], ["oui", "Remplacer"]], true);
   if (choix !== "oui") return;
   const res = await appeler("remplacer_dossier", { requete, remplacement, cibles: choisis.map(({ chemin, empreinte }) => ({ chemin, empreinte })) });
   if (!res) return;
@@ -1011,8 +1016,8 @@ async function toutRemplacer() {
   await fouiller();
   const faits = res.filter((r) => r.nombre);
   const rates = res.filter((r) => r.erreur);
-  const bilan = `${pluriel(faits.reduce((n, r) => n + r.nombre, 0), "remplacement")} dans ${pluriel(faits.length, "fichier")}.`;
-  dire(rates.length ? `${bilan} Non traités : ${rates.map((r) => `${nomDe(r.chemin)} (${r.erreur})`).join(" ")}` : bilan, rates.length ? 12000 : 5000);
+  const bilan = T("{n} {n|remplacement|remplacements} dans {f} {f|fichier|fichiers}.", { n: faits.reduce((n, r) => n + r.nombre, 0), f: faits.length });
+  dire(rates.length ? `${bilan} ${T("Non traités : {noms}", { noms: rates.map((r) => `${nomDe(r.chemin)} (${traduireErreur(r.erreur)})`).join(" ") })}` : bilan, rates.length ? 12000 : 5000);
 }
 for (const id of ["fcasse", "fmot", "fregex", "fsous"])
   $(id).onclick = () => {
@@ -1039,7 +1044,7 @@ async function verifierMaj(auto) {
   try {
     nouveaute = await invoke("verifier_maj");
   } catch (e) {
-    if (!auto) dire(String(e), 7000);
+    if (!auto) dire(traduireErreur(e), 7000);
     return;
   }
   if (!nouveaute) {
@@ -1048,7 +1053,7 @@ async function verifierMaj(auto) {
   }
   if (auto && nouveaute.version === R.majIgnoree) return;
   $("message").hidden = true;
-  $("mtitre").textContent = `Black L.U.X. ${nouveaute.version} est disponible`;
+  $("mtitre").textContent = T("Black L.U.X. {version} est disponible", { version: nouveaute.version });
   $("mnotes").textContent = nouveaute.notes;
   $("minstaller").hidden = !nouveaute.installable;
   $("apparence").hidden = true;
@@ -1096,7 +1101,7 @@ async function importerThemes() {
 }
 const exporterTheme = async () => (await appeler("exporter_theme", { id: idTheme() })) && dire("Thème exporté. Le fichier .luxtheme peut être partagé.");
 async function supprimerTheme() {
-  const choix = await demander(`Supprimer le thème « ${themeDe(R).nom} » ?`, [["annuler", "Annuler"], ["oui", "Supprimer"]], true);
+  const choix = await demander(T("Supprimer le thème « {nom} » ?", { nom: themeDe(R).nom }), [["annuler", "Annuler"], ["oui", "Supprimer"]], true);
   if (choix !== "oui") return;
   if ((await appeler("supprimer_theme", { id: idTheme() })) === undefined) return;
   regler({ theme: "nuit", accent: null });
@@ -1111,13 +1116,13 @@ function policePresente(police) {
   const large = (pile) => ((c.font = `72px ${pile}`), c.measureText("mmmmwwwwiiii@#0123").width);
   return ["monospace", "serif", "sans-serif"].some((base) => large(`"${police}",${base}`) !== large(base));
 }
-const avisPolice = (police) => policePresente(police) || dire(`La police ${police} n'est pas installée sur cet ordinateur, JetBrains Mono la remplace.`, 7000);
+const avisPolice = (police) => policePresente(police) || dire(T("La police {police} n'est pas installée sur cet ordinateur, JetBrains Mono la remplace.", { police }), 7000);
 
 // [ATE-03]
 let atelier = null;
 function ouvrirAtelier(id) {
   const base = structuredClone(themeDe(R));
-  const theme = { format: 1, nom: id ? base.nom : `${base.nom} (copie)`, auteur: id ? base.auteur : "", mode: base.mode, police: base.police, interface: base.interface, syntaxe: base.syntaxe };
+  const theme = { format: 1, nom: id ? base.nom : T("{nom} (copie)", { nom: nomTheme(R.theme, base) }), auteur: id ? base.auteur : "", mode: base.mode, police: base.police, interface: base.interface, syntaxe: base.syntaxe };
   if (!id && R.accent) theme.interface.accent = R.accent;
   atelier = { id, theme };
   $("anom").value = theme.nom;
@@ -1139,11 +1144,12 @@ function ouvrirAtelier(id) {
     const d = el("div", { className: "nuance" }, el("span", { textContent: nom }), el("small", { id: `avis-${cle}` }), ...reste);
     return d;
   };
-  $("ainterface").replaceChildren(...INTERFACE.map(([cle, nom]) => rangee(cle, nom, pastille(theme.interface, cle, nom))));
+  $("ainterface").replaceChildren(...INTERFACE.map(([cle, nom]) => rangee(cle, T(nom), pastille(theme.interface, cle, T(nom)))));
   $("asyntaxe").replaceChildren(
-    ...SYNTAXE.map(([cle, nom]) => {
+    ...SYNTAXE.map(([cle, source]) => {
+      const nom = T(source);
       const style = theme.syntaxe[cle];
-      return rangee(cle, nom, bascule(style, "gras", el("b", { textContent: "G" }), `${nom} en gras`), bascule(style, "italique", el("i", { textContent: "I" }), `${nom} en italique`), pastille(style, "couleur", nom));
+      return rangee(cle, nom, bascule(style, "gras", el("b", { textContent: "G" }), T("{nom} en gras", { nom })), bascule(style, "italique", el("i", { textContent: "I" }), T("{nom} en italique", { nom })), pastille(style, "couleur", nom));
     }),
   );
   $("apparence").hidden = true;
@@ -1158,10 +1164,10 @@ function essai() {
   apparence();
   rendu();
   const { fond } = theme.interface;
-  const juger = (cle, couleur) => ($(`avis-${cle}`).textContent = contraste(couleur, fond) < 3 ? "peu lisible" : "");
+  const juger = (cle, couleur) => ($(`avis-${cle}`).textContent = contraste(couleur, fond) < 3 ? T("peu lisible") : "");
   for (const cle of ["texte", "discret", "accent"]) juger(cle, theme.interface[cle]);
   for (const [cle] of SYNTAXE) juger(cle, theme.syntaxe[cle].couleur);
-  $("aavis").textContent = policePresente(theme.police) ? "La police n'est pas incluse dans le fichier partagé, seulement son nom." : "Cette police n'est pas installée ici : JetBrains Mono la remplace.";
+  $("aavis").textContent = T(policePresente(theme.police) ? "La police n'est pas incluse dans le fichier partagé, seulement son nom." : "Cette police n'est pas installée ici : JetBrains Mono la remplace.");
 }
 function fermerAtelier() {
   essayer(null);
@@ -1176,7 +1182,7 @@ async function garderAtelier() {
   if (!garde) return;
   fermerAtelier();
   await adopter(garde);
-  dire(`Thème « ${themeDe(R).nom} » enregistré.`);
+  dire(T("Thème « {nom} » enregistré.", { nom: themeDe(R).nom }));
 }
 $("anom").oninput = () => (atelier.theme.nom = $("anom").value);
 $("aauteur").oninput = () => (atelier.theme.auteur = $("aauteur").value);
@@ -1210,10 +1216,10 @@ const basculerApercu = () => {
   if (d && genre(d.nom, d.langage.nom)) regler({ apercu: !R.apercu });
   else dire("L'aperçu existe pour Markdown, HTML et SVG.");
 };
-const choisirLangage = () => D() && palette("Langage", LANGAGES.map((l) => [l.nom, l.ext, () => langage(l)]));
+const choisirLangage = () => D() && palette("Langage", LANGAGES.map((l) => [T(l.nom), l.ext, () => langage(l)]));
 const choisirEncodage = () =>
   D() &&
-  palette("Encodage d'enregistrement", ENCODAGES.map((e) => [e, e === D().encodage ? "actuel" : "", () => {
+  palette("Encodage d'enregistrement", ENCODAGES.map((e) => [e, e === D().encodage ? T("actuel") : "", () => {
     D().encodage = e;
     peindre();
   }]));
@@ -1223,9 +1229,8 @@ const chercher = surVue(openSearchPanel);
 
 function commandes() {
   const fichiers = [...parcourir()].flatMap((n) => (n.fichiers ?? []).map((f) => [f.nom, n.nom, () => ouvrirFichier(f.chemin)]));
-  const autres = [...docs.values()].filter((d) => d.groupe === LIBRE || !d.chemin).map((d) => [d.nom, "ouvert", () => activer(d.id)]);
-  return [
-    ...fichiers, ...autres,
+  const autres = [...docs.values()].filter((d) => d.groupe === LIBRE || !d.chemin).map((d) => [d.nom, T("ouvert"), () => activer(d.id)]);
+  const actions = [
     ["Nouveau fichier", "Ctrl+N", nouveau],
     ["Ouvrir des fichiers…", "Ctrl+O", ouvrirFichiers],
     ["Ouvrir un dossier…", "Ctrl+Maj+O", ouvrirDossier],
@@ -1253,9 +1258,10 @@ function commandes() {
     ["Options, apparence et thèmes…", "Ctrl+,", ouvrirOptions],
     ["Créer un thème…", "", () => ouvrirAtelier(null)],
     ["Importer des thèmes…", "", importerThemes],
-    ...tousLesThemes().map(([k, t]) => [`Thème : ${t.nom}`, "", () => regler({ theme: k, accent: null })]),
-    ...Object.entries(FONDS).map(([k, f]) => [`Fond d'écran : ${f[0]}`, "", () => regler({ fond: k, verre: true })]),
+    ...tousLesThemes().map(([k, t]) => [T("Thème : {nom}", { nom: nomTheme(k, t) }), "", () => regler({ theme: k, accent: null })]),
+    ...Object.entries(FONDS).map(([k, f]) => [T("Fond d'écran : {nom}", { nom: T(f[0]) }), "", () => regler({ fond: k, verre: true })]),
   ];
+  return [...fichiers, ...autres, ...actions.map(([nom, t, action]) => [T(nom), touche(t), action])];
 }
 
 // [IMP-03]
@@ -1264,7 +1270,7 @@ async function imprimer() {
   const d = D();
   if (!d) return;
   const etat = ed.vue.state;
-  if (etat.doc.lines > LIGNES_IMPRIMABLES) return dire(`Ce fichier dépasse ${LIGNES_IMPRIMABLES.toLocaleString("fr")} lignes, il ne peut pas être imprimé.`);
+  if (etat.doc.lines > LIGNES_IMPRIMABLES) return dire(T("Ce fichier dépasse {n} lignes, il ne peut pas être imprimé.", { n: LIGNES_IMPRIMABLES }));
   let rendre = false;
   if (genre(d.nom, d.langage.nom) === "md") {
     const choix = await demander("Que voulez-vous imprimer ?", [["annuler", "Annuler"], ["code", "Le texte brut"], ["rendu", "La mise en page"]]);
@@ -1280,7 +1286,7 @@ async function imprimer() {
     contenu = feuilleCode(etat);
     contenu.className = "code";
   }
-  papier.replaceChildren(el("header", { textContent: `${d.nom} · ${new Date().toLocaleDateString("fr", { dateStyle: "long" })}` }), contenu);
+  papier.replaceChildren(el("header", { textContent: `${d.nom} · ${new Date().toLocaleDateString(locale(), { dateStyle: "long" })}` }), contenu);
   await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
   await appeler("imprimer");
 }
@@ -1314,7 +1320,7 @@ const MENUS = {
   Édition: () => {
     const non = !D();
     return [
-      ["Annuler", "Ctrl+Z", surVue(undo), non], ["Rétablir", "Ctrl+Y", surVue(redo), non], null,
+      ["Annuler la modification", "Ctrl+Z", surVue(undo), non], ["Rétablir", "Ctrl+Y", surVue(redo), non], null,
       ["Couper", "Ctrl+X", presse("cut"), non], ["Copier", "Ctrl+C", presse("copy"), non], ["Coller", "Ctrl+V", coller, non], ["Tout sélectionner", "Ctrl+A", surVue(selectAll), non], null,
       ["Rechercher et remplacer", "Ctrl+F", chercher, non], ["Rechercher dans le dossier", "Ctrl+Maj+F", ouvrirFouille], null,
       ["Commenter la ligne", "Ctrl+:", surVue(toggleComment), non], ["Dupliquer la ligne", "Ctrl+Maj+D", surVue(copyLineDown), non], ["Trier les lignes", "F9", surVue(trier), non],
@@ -1347,8 +1353,8 @@ function remplirMenu(lignes) {
     ...lignes.map((l) => {
       if (!l) return el("hr");
       if (l instanceof Element) return l;
-      const [nom, touche, action, inactif] = l;
-      const i = el("button", { disabled: !!inactif, onclick: () => (fermerMenu(), action()) }, el("span", { textContent: nom }), el("small", { textContent: touche }));
+      const [nom, raccourci, action, inactif] = l;
+      const i = el("button", { disabled: !!inactif, onclick: () => (fermerMenu(), action()) }, el("span", { textContent: T(nom) }), el("small", { textContent: touche(raccourci) }));
       i.setAttribute("role", "menuitem");
       i.onpointerenter = () => i.focus();
       return i;
@@ -1359,7 +1365,7 @@ function remplirMenu(lignes) {
 }
 function ouvrirMenu(b, clavier) {
   fermerMenu();
-  const lignes = MENUS[b.textContent];
+  const lignes = MENUS[b.dataset.menu];
   if (!lignes) return;
   menuOuvert = b;
   b.setAttribute("aria-expanded", "true");
@@ -1383,7 +1389,8 @@ function derouler(e, lignes) {
   m.querySelector("button:enabled")?.focus();
 }
 const boutonsMenu = Object.keys(MENUS).map((nom) => {
-  const b = el("button", { textContent: nom });
+  const b = el("button");
+  b.dataset.menu = nom;
   b.setAttribute("role", "menuitem");
   if (MENUS[nom]) {
     b.setAttribute("aria-haspopup", "menu");
@@ -1410,7 +1417,7 @@ addEventListener("keydown", (e) => {
   }
   const liste = [...$("deroulant").querySelectorAll("button:enabled")];
   const rang = liste.indexOf(document.activeElement);
-  const avecMenu = boutonsMenu.filter((b) => MENUS[b.textContent]);
+  const avecMenu = boutonsMenu.filter((b) => MENUS[b.dataset.menu]);
   const voisin = (n) => menuOuvert && ouvrirMenu(avecMenu[(avecMenu.indexOf(menuOuvert) + n + avecMenu.length) % avecMenu.length], true);
   const faire = {
     ArrowDown: () => liste[(rang + 1) % liste.length]?.focus(),
@@ -1439,7 +1446,7 @@ function filtrer() {
   filtres = source.filter(([a, b]) => mots.every((m) => plat(`${a} ${b}`).includes(m))).slice(0, 200);
   rang = Math.max(0, Math.min(rang, filtres.length - 1));
   $("liste").replaceChildren(...filtres.map(([a, b], i) => el("button", { className: i === rang ? "on" : "", onclick: () => lancer(i) }, el("span", { textContent: a }), el("small", { textContent: b }))));
-  if (!filtres.length) $("liste").append(el("p", { textContent: "Aucun résultat" }));
+  if (!filtres.length) $("liste").append(el("p", { textContent: T("Aucun résultat") }));
   $("liste").querySelector(".on")?.scrollIntoView({ block: "nearest" });
 }
 function palette(titre = "Fichier ou commande", liste = commandes()) {
@@ -1448,7 +1455,7 @@ function palette(titre = "Fichier ou commande", liste = commandes()) {
   $("apparence").hidden = true;
   $("palette").hidden = false;
   $("pq").value = "";
-  $("pq").placeholder = titre;
+  $("pq").placeholder = T(titre);
   filtrer();
   $("pq").focus();
 }
@@ -1508,6 +1515,10 @@ $("flou").onchange = () => regler({ flou: +$("flou").value });
 $("accent").onchange = () => regler({ accent: $("accent").value });
 $("arbreFichiers").onchange = () => basculerFichiers();
 for (const k of ["verre", "retour", "numeros", "majAuto"]) $(k).onchange = () => regler({ [k]: $(k).checked });
+$("langue").onchange = () => {
+  regler({ langue: $("langue").value || null });
+  parler();
+};
 $("pq").oninput = () => {
   rang = 0;
   filtrer();
@@ -1576,6 +1587,29 @@ poignee.onkeydown = (e) => {
   regler({});
 };
 
+// [TRD-05]
+let systeme = "";
+let version = "";
+function parler() {
+  choisirLangue(R.langue);
+  traduirePage();
+  for (const b of boutonsMenu) b.textContent = T(b.dataset.menu);
+  $("langue").firstChild.textContent = T("Langue du système");
+  $("langue").value = R.langue ?? "";
+  $("faide").textContent = T(systeme === "windows" ? "Windows vous laisse choisir, type par type, ceux qui s'ouvrent avec Black L.U.X." : "Black L.U.X. devient l'éditeur par défaut pour les fichiers texte et de code.");
+  $("mversion").textContent = T("Version installée : {version}", { version });
+  vignettes();
+  apparence();
+  if (!pret) return;
+  closeSearchPanel(ed.vue);
+  if (!$("vide").hidden) vide();
+  else peindre();
+  if (!$("fouille").hidden) fouiller();
+}
+choisirLangue(null);
+traduirePage();
+$("langue").append(el("option", { value: "", textContent: T("Langue du système") }), ...Object.entries(LANGUES).map(([value, l]) => el("option", { value, textContent: l.nom, lang: value })));
+
 // [APP-06]
 async function demarrer() {
   const polices = ["400 15px", "600 15px", "italic 400 15px"].map((f) => document.fonts.load(`${f} "JetBrains Mono"`));
@@ -1588,8 +1622,9 @@ async function demarrer() {
   if (R.fond === "perso" && !aPerso()) R.fond = "cretes";
   await chargerThemes();
   if (R.theme.startsWith(PREFIXE) && !estPerso(R.theme)) R.theme = "nuit";
-  vignettes();
-  apparence();
+  systeme = depart.systeme;
+  version = depart.version;
+  parler();
 
   const dedans = (c, r) => c !== r && c.startsWith(r) && (/[\\/]$/.test(r) || /[\\/]/.test(c[r.length]));
   depart.ouverts.dossiers.filter((c) => !depart.ouverts.dossiers.some((r) => dedans(c, r))).forEach(ajouterRacine);
@@ -1621,8 +1656,6 @@ async function demarrer() {
   });
   await listen("maj", (e) => ($("mpart").value = e.payload));
   await accueillir(depart.demandes);
-  $("faide").textContent = depart.systeme === "windows" ? "Windows vous laisse choisir, type par type, ceux qui s'ouvrent avec Black L.U.X." : "Black L.U.X. devient l'éditeur par défaut pour les fichiers texte et de code.";
-  $("mversion").textContent = `Version installée : ${depart.version}`;
   if (R.majAuto) setTimeout(() => verifierMaj(true), 3000);
 }
 
@@ -1638,4 +1671,4 @@ async function reveler(chemin) {
   return n ?? null;
 }
 
-demarrer().catch((e) => dire(`Démarrage impossible : ${e}`, 60000));
+demarrer().catch((e) => dire(T("Démarrage impossible : {erreur}", { erreur: traduireErreur(e) }), 60000));

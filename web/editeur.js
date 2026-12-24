@@ -5,12 +5,14 @@ import { HighlightStyle, bracketMatching, foldGutter, foldKeymap, indentOnInput,
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { highlightSelectionMatches } from "@codemirror/search";
 import { tags as t } from "@lezer/highlight";
+import { T, locale } from "./langue.js";
 import { recherche } from "./recherche.js";
 
 const retour = new Compartment();
 const numeros = new Compartment();
 const langue = new Compartment();
 const lecture = new Compartment();
+const phrases = new Compartment();
 const marge = [lineNumbers(), foldGutter(), highlightActiveLineGutter()];
 
 // [EDT-01]
@@ -40,6 +42,8 @@ const PHRASES = {
   "on line": "à la ligne",
 };
 
+const phrasesTraduites = () => EditorState.phrases.of(Object.fromEntries(Object.entries(PHRASES).map(([k, v]) => [k, T(v)])));
+
 // [EDT-03]
 export function trier(vue) {
   const { state } = vue;
@@ -50,7 +54,7 @@ export function trier(vue) {
   const [de, a] = s.empty ? [0, state.doc.length] : [debut.from, fin.to];
   const lignes = state.sliceDoc(de, a).split("\n");
   const reste = s.empty && lignes.at(-1) === "" ? [lignes.pop()] : [];
-  lignes.sort((x, y) => x.localeCompare(y, "fr", { numeric: true }));
+  lignes.sort((x, y) => x.localeCompare(y, locale(), { numeric: true }));
   vue.dispatch({ changes: { from: de, to: a, insert: [...lignes, ...reste].join("\n") }, userEvent: "input" });
   return true;
 }
@@ -60,7 +64,6 @@ export { copyLineDown, redo, selectAll, toggleComment, undo };
 // [EDT-04]
 export function creer({ parent, surChange, surCurseur, surDefilement }) {
   const base = [
-    EditorState.phrases.of(PHRASES),
     EditorState.allowMultipleSelections.of(true),
     indentUnit.of("    "),
     highlightSpecialChars(),
@@ -101,7 +104,7 @@ export function creer({ parent, surChange, surCurseur, surDefilement }) {
       return EditorState.create({
         doc,
         selection: EditorSelection.cursor(Math.min(curseur, doc.length)),
-        extensions: [retour.of([]), numeros.of([]), lecture.of([]), langue.of(langage.charge()), base],
+        extensions: [retour.of([]), numeros.of([]), lecture.of([]), phrases.of(phrasesTraduites()), langue.of(langage.charge()), base],
       });
     },
     options({ r, lectureSeule }) {
@@ -110,6 +113,7 @@ export function creer({ parent, surChange, surCurseur, surDefilement }) {
           retour.reconfigure(r.retour ? EditorView.lineWrapping : []),
           numeros.reconfigure(r.numeros ? marge : []),
           lecture.reconfigure(EditorState.readOnly.of(!!lectureSeule)),
+          phrases.reconfigure(phrasesTraduites()),
         ],
       });
     },

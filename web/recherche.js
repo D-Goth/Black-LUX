@@ -1,4 +1,5 @@
 import { SearchQuery, closeSearchPanel, findNext, findPrevious, getSearchQuery, openSearchPanel, replaceAll, replaceNext, search, setSearchQuery } from "@codemirror/search";
+import { T } from "./langue.js";
 import { runScopeHandlers } from "@codemirror/view";
 
 const PLAFOND = 5000;
@@ -6,17 +7,17 @@ const PLAFOND = 5000;
 const bouton = (texte, titre, action) => {
   const b = document.createElement("button");
   b.type = "button";
-  b.textContent = texte;
-  b.title = titre;
-  b.setAttribute("aria-label", titre);
+  b.textContent = T(texte);
+  b.title = T(titre);
+  b.setAttribute("aria-label", b.title);
   b.onclick = action;
   return b;
 };
 
 const champ = (titre) => {
   const i = document.createElement("input");
-  i.placeholder = titre;
-  i.setAttribute("aria-label", titre);
+  i.placeholder = T(titre);
+  i.setAttribute("aria-label", i.placeholder);
   i.spellcheck = false;
   return i;
 };
@@ -45,7 +46,7 @@ function panneau(vue) {
   const compter = () => {
     const requete = getSearchQuery(vue.state);
     if (!requete.search) return (nombre.textContent = "");
-    if (!requete.valid) return (nombre.textContent = "Motif invalide");
+    if (!requete.valid) return (nombre.textContent = T("Motif invalide"));
     const { from, to } = vue.state.selection.main;
     let total = 0;
     let rang = 0;
@@ -55,7 +56,7 @@ function panneau(vue) {
       if (m.value.from === from && m.value.to === to) rang = total;
     }
     const affiche = total === PLAFOND ? `${PLAFOND}+` : total;
-    nombre.textContent = !total ? "Aucun" : rang ? `${rang} sur ${affiche}` : `${affiche} résultat${total > 1 ? "s" : ""}`;
+    nombre.textContent = !total ? T("Aucun") : rang ? T("{rang} sur {total}", { rang, total: affiche }) : T("{affiche} {n|résultat|résultats}", { affiche, n: total });
   };
 
   const valider = () => {
@@ -118,4 +119,4 @@ function panneau(vue) {
 }
 
 export const recherche = () => search({ top: true, literal: true, createPanel: panneau });
-export { openSearchPanel };
+export { closeSearchPanel, openSearchPanel };
