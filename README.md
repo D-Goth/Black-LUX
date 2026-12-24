@@ -33,6 +33,9 @@ sudo apt install "./Black LUX_0.1.0_amd64.deb"
 
 Windows : lancez l'installateur `.exe`.
 
+> [!NOTE]
+> **Windows SmartScreen peut afficher « Windows a protégé votre ordinateur ».** L'installateur n'est pas signé, car un certificat est payant. Si vous l'avez téléchargé depuis ce dépôt, cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+
 En ligne de commande : `black-lux fichier.conf` ou `black-lux dossier/`.
 
 ## Raccourcis
