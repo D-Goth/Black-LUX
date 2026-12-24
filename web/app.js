@@ -565,7 +565,7 @@ function apparence() {
   $("oflou").value = R.flou || "aucun";
   $("otaille").value = `${R.taille} px`;
   $("accent").value = couleurs(R)["--acc"];
-  for (const k of ["verre", "retour", "numeros"]) $(k).checked = R[k];
+  for (const k of ["verre", "retour", "numeros", "majAuto"]) $(k).checked = R[k];
   $("bretour").textContent = R.retour ? "Retour auto" : "Lignes longues";
   $("themes").replaceChildren(
     ...Object.entries(THEMES).map(([k, t]) => {
@@ -745,6 +745,49 @@ $("fouille").addEventListener("keydown", (e) => {
 $("ftout").onclick = toutRemplacer;
 $("ffermer").onclick = fermerFouille;
 
+// [NOU-01]
+let nouveaute = null;
+async function verifierMaj(auto) {
+  if (!auto) dire("Vérification…");
+  try {
+    nouveaute = await invoke("verifier_maj");
+  } catch (e) {
+    if (!auto) dire(String(e), 7000);
+    return;
+  }
+  if (!nouveaute) {
+    if (!auto) dire("Vous avez la dernière version.");
+    return;
+  }
+  if (auto && nouveaute.version === R.majIgnoree) return;
+  $("message").hidden = true;
+  $("mtitre").textContent = `Black L.U.X. ${nouveaute.version} est disponible`;
+  $("mnotes").textContent = nouveaute.notes;
+  $("minstaller").hidden = !nouveaute.installable;
+  $("apparence").hidden = true;
+  $("maj").hidden = false;
+}
+
+// [NOU-02]
+async function installerMaj() {
+  if (!(await garderMaintenant())) return;
+  const boutons = [...$("mchoix").children];
+  boutons.forEach((b) => (b.disabled = true));
+  $("mpart").hidden = false;
+  $("mpart").value = 0;
+  await appeler("installer_maj");
+  boutons.forEach((b) => (b.disabled = false));
+  $("mpart").hidden = true;
+}
+$("mverifier").onclick = () => verifierMaj(false);
+$("minstaller").onclick = installerMaj;
+$("mvoir").onclick = () => appeler("ouvrir_lien", { adresse: nouveaute.adresse });
+$("mtard").onclick = () => ($("maj").hidden = true);
+$("mignorer").onclick = () => {
+  regler({ majIgnoree: nouveaute.version });
+  $("maj").hidden = true;
+};
+
 // [CMD-09]
 const langage = (l) => {
   const d = D();
@@ -798,6 +841,7 @@ function commandes() {
     ["Afficher ou masquer les dossiers", "Ctrl+B", () => regler({ lateral: !R.lateral })],
     ["Activer ou couper le verre", "", () => regler({ verre: !R.verre })],
     ["Retour à la ligne automatique", "", () => regler({ retour: !R.retour })],
+    ["Vérifier les mises à jour", "", () => verifierMaj(false)],
     ["Apparence…", "", () => ($("apparence").hidden = false)],
     ...Object.entries(THEMES).map(([k, t]) => [`Thème : ${t.nom}`, "", () => regler({ theme: k, accent: null })]),
     ...Object.entries(FONDS).map(([k, f]) => [`Fond d'écran : ${f[0]}`, "", () => regler({ fond: k, verre: true })]),
@@ -880,7 +924,7 @@ for (const [id, action] of Object.entries(clic)) $(id).onclick = action;
 for (const k of ["teinte", "teinteCode", "taille"]) $(k).oninput = () => regler({ [k]: +$(k).value });
 $("flou").onchange = () => regler({ flou: +$("flou").value });
 $("accent").onchange = () => regler({ accent: $("accent").value });
-for (const k of ["verre", "retour", "numeros"]) $(k).onchange = () => regler({ [k]: $(k).checked });
+for (const k of ["verre", "retour", "numeros", "majAuto"]) $(k).onchange = () => regler({ [k]: $(k).checked });
 $("pq").oninput = () => {
   rang = 0;
   filtrer();
@@ -982,7 +1026,10 @@ async function demarrer() {
     e.preventDefault();
     quitter();
   });
+  await listen("maj", (e) => ($("mpart").value = e.payload));
   await accueillir(depart.demandes);
+  $("mversion").textContent = `Version installée : ${depart.version}`;
+  if (R.majAuto) setTimeout(() => verifierMaj(true), 3000);
 }
 
 // [ARB-02]

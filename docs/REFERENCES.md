@@ -843,6 +843,68 @@ Devine le langage : nom du fichier, dossier (`/etc/nginx`, `/etc/apache2`), exte
 export function deviner(chemin, premiere = "") {
 ```
 
+## MAJ
+
+### MAJ-01
+
+Version publiée sur GitHub, et ce qui en est transmis à l'interface.
+
+`src-tauri/src/maj.rs`
+
+```rust
+struct Publication {
+```
+
+### MAJ-02
+
+Ne retient qu'une version stable et plus récente que celle installée.
+
+`src-tauri/src/maj.rs`
+
+```rust
+fn plus_recente(candidate: &str, actuelle: &str) -> bool {
+```
+
+### MAJ-03
+
+Une copie s'installe toute seule si elle vient du `.deb` ou de l'installateur Windows et si la clé publique est présente.
+
+`src-tauri/src/maj.rs`
+
+```rust
+fn installable(app: &AppHandle) -> bool {
+```
+
+### MAJ-04
+
+Demande à GitHub la dernière version publiée. C'est la seule connexion faite sans action de l'utilisateur.
+
+`src-tauri/src/maj.rs`
+
+```rust
+pub async fn verifier_maj(app: AppHandle) -> Resultat<Option<Nouveaute>> {
+```
+
+### MAJ-05
+
+Télécharge, vérifie la signature, installe puis redémarre. Une signature invalide arrête tout.
+
+`src-tauri/src/maj.rs`
+
+```rust
+pub async fn installer_maj(app: AppHandle) -> Resultat<()> {
+```
+
+### MAJ-06
+
+Ouvre dans le navigateur une page du dépôt, et aucune autre adresse.
+
+`src-tauri/src/maj.rs`
+
+```rust
+pub async fn ouvrir_lien(adresse: String) -> Resultat<()> {
+```
+
 ## MSG
 
 ### MSG-01
@@ -853,6 +915,28 @@ Message court en bas de la fenêtre.
 
 ```js
 let minuterie;
+```
+
+## NOU
+
+### NOU-01
+
+Annonce une nouvelle version. La vérification du démarrage reste muette en cas d'échec ou de version ignorée.
+
+`web/app.js`
+
+```js
+let nouveaute = null;
+```
+
+### NOU-02
+
+Garde la session, brouillons compris, avant d'installer.
+
+`web/app.js`
+
+```js
+async function installerMaj() {
 ```
 
 ## PAL

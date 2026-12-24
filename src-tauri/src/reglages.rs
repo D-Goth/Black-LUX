@@ -18,6 +18,8 @@ pub struct Reglages {
     pub apercu: bool,
     pub partage: u8,
     pub lateral: bool,
+    pub maj_auto: bool,
+    pub maj_ignoree: Option<String>,
 }
 
 impl Default for Reglages {
@@ -36,6 +38,8 @@ impl Default for Reglages {
             apercu: true,
             partage: 50,
             lateral: true,
+            maj_auto: true,
+            maj_ignoree: None,
         }
     }
 }

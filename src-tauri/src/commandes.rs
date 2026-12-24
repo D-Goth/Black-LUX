@@ -31,6 +31,7 @@ pub struct Depart {
     session: Session,
     ouverts: Ouvertures,
     demandes: Ouvertures,
+    version: &'static str,
 }
 
 // [CMD-01]
@@ -46,6 +47,7 @@ pub async fn demarrer(
         session: stockage::lire_json(&lieux.session),
         ouverts: acces.liste(),
         demandes,
+        version: crate::maj::VERSION,
     })
 }
 

@@ -3,6 +3,7 @@ mod commandes;
 mod encodage;
 mod erreurs;
 mod fichiers;
+mod maj;
 mod recherche;
 mod reglages;
 mod stockage;
@@ -59,6 +60,7 @@ pub fn lancer() -> tauri::Result<()> {
             ouvrir(app, &arguments(args, Path::new(&dossier)));
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let config = app.path().app_config_dir()?;
             let donnees = app.path().app_local_data_dir()?;
@@ -111,6 +113,9 @@ pub fn lancer() -> tauri::Result<()> {
             commandes::choisir_image,
             commandes::lire_fond,
             commandes::garder_fond,
+            maj::verifier_maj,
+            maj::installer_maj,
+            maj::ouvrir_lien,
         ])
         .run(tauri::generate_context!())
 }
