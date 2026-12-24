@@ -1,4 +1,5 @@
 use crate::encodage::{Encodage, Fins};
+use crate::themes;
 use serde::{Deserialize, Serialize};
 
 // [REG-01]
@@ -48,7 +49,11 @@ impl Reglages {
     // [REG-02]
     pub fn borner(mut self) -> Self {
         let defaut = Self::default();
-        if !["nuit", "fjord", "argent", "jour"].contains(&self.theme.as_str()) {
+        let perso = self
+            .theme
+            .strip_prefix("perso:")
+            .is_some_and(themes::identifiant_valide);
+        if !perso && !["nuit", "fjord", "argent", "jour"].contains(&self.theme.as_str()) {
             self.theme = defaut.theme;
         }
         if !["cretes", "aurore", "labo", "dunes", "perso"].contains(&self.fond.as_str()) {

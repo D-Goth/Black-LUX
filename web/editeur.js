@@ -1,6 +1,6 @@
 import { Compartment, EditorSelection, EditorState, Text } from "@codemirror/state";
 import { EditorView, crosshairCursor, drawSelection, dropCursor, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, rectangularSelection } from "@codemirror/view";
-import { copyLineDown, defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from "@codemirror/commands";
+import { copyLineDown, redo, selectAll, undo, defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from "@codemirror/commands";
 import { HighlightStyle, bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { highlightSelectionMatches } from "@codemirror/search";
@@ -14,14 +14,14 @@ const lecture = new Compartment();
 const marge = [lineNumbers(), foldGutter(), highlightActiveLineGutter()];
 
 // [EDT-01]
-const teintes = HighlightStyle.define([
-  { tag: t.comment, color: "var(--c1)", fontStyle: "italic" },
-  { tag: [t.keyword, t.tagName, t.angleBracket, t.operatorKeyword, t.modifier], color: "var(--c2)" },
-  { tag: [t.string, t.special(t.string), t.regexp, t.quote, t.inserted], color: "var(--c3)" },
-  { tag: [t.number, t.bool, t.null, t.atom, t.unit, t.color], color: "var(--c4)" },
-  { tag: [t.definition(t.variableName), t.function(t.variableName), t.function(t.propertyName), t.typeName, t.className, t.namespace, t.heading, t.link], color: "var(--c5)" },
-  { tag: [t.attributeName, t.propertyName, t.meta, t.annotation, t.macroName, t.standard(t.variableName), t.labelName, t.monospace], color: "var(--c6)" },
-  { tag: t.deleted, color: "var(--c2)" },
+export const teintes = HighlightStyle.define([
+  { tag: t.comment, color: "var(--c1)", fontWeight: "var(--g1)", fontStyle: "var(--i1)" },
+  { tag: [t.keyword, t.tagName, t.angleBracket, t.operatorKeyword, t.modifier], color: "var(--c2)", fontWeight: "var(--g2)", fontStyle: "var(--i2)" },
+  { tag: [t.string, t.special(t.string), t.regexp, t.quote, t.inserted], color: "var(--c3)", fontWeight: "var(--g3)", fontStyle: "var(--i3)" },
+  { tag: [t.number, t.bool, t.null, t.atom, t.unit, t.color], color: "var(--c4)", fontWeight: "var(--g4)", fontStyle: "var(--i4)" },
+  { tag: [t.definition(t.variableName), t.function(t.variableName), t.function(t.propertyName), t.typeName, t.className, t.namespace, t.heading, t.link], color: "var(--c5)", fontWeight: "var(--g5)", fontStyle: "var(--i5)" },
+  { tag: [t.attributeName, t.propertyName, t.meta, t.annotation, t.macroName, t.standard(t.variableName), t.labelName, t.monospace], color: "var(--c6)", fontWeight: "var(--g6)", fontStyle: "var(--i6)" },
+  { tag: t.deleted, color: "var(--c2)", fontWeight: "var(--g2)", fontStyle: "var(--i2)" },
   { tag: [t.heading, t.strong], fontWeight: "600" },
   { tag: t.emphasis, fontStyle: "italic" },
   { tag: t.strikethrough, textDecoration: "line-through" },
@@ -55,7 +55,7 @@ export function trier(vue) {
   return true;
 }
 
-export { copyLineDown, toggleComment };
+export { copyLineDown, redo, selectAll, toggleComment, undo };
 
 // [EDT-04]
 export function creer({ parent, surChange, surCurseur, surDefilement }) {

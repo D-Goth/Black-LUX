@@ -213,6 +213,48 @@ Déplie l'arborescence jusqu'au dossier de la session précédente.
 async function reveler(chemin) {
 ```
 
+## ATE
+
+### ATE-01
+
+Actions sur les thèmes personnels.
+
+`web/app.js`
+
+```js
+const idTheme = () => R.theme.slice(PREFIXE.length);
+```
+
+### ATE-02
+
+Détecte si une police est installée, en comparant des largeurs de texte.
+
+`web/app.js`
+
+```js
+function policePresente(police) {
+```
+
+### ATE-03
+
+Ouvre l'atelier sur une copie du thème actuel, ou sur un thème personnel à modifier.
+
+`web/app.js`
+
+```js
+let atelier = null;
+```
+
+### ATE-04
+
+Applique le thème à l'essai pendant les réglages et signale les couleurs peu lisibles.
+
+`web/app.js`
+
+```js
+function essai() {
+```
+
 ## CLV
 
 ### CLV-01
@@ -377,6 +419,36 @@ Remplace dans les fichiers cochés. Chaque fichier est contrôlé et traité sé
 pub async fn remplacer_dossier(
 ```
 
+### CMD-13
+
+Liste, enregistre et supprime les thèmes personnels.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn lister_themes(themes: State<'_, Collection>) -> Resultat<Vec<Range>> {
+```
+
+### CMD-14
+
+Importe et exporte des fichiers `.luxtheme` choisis dans une boîte de dialogue.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn importer_themes(
+```
+
+### CMD-15
+
+Ouvre la boîte d'impression du système.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub fn imprimer(fenetre: tauri::WebviewWindow) -> Resultat<()> {
+```
+
 ## DEF
 
 ### DEF-01
@@ -480,7 +552,7 @@ Couleurs de la coloration syntaxique, liées au thème par des variables CSS.
 `web/editeur.js`
 
 ```js
-const teintes = HighlightStyle.define([
+export const teintes = HighlightStyle.define([
 ```
 
 ### EDT-02
@@ -811,6 +883,38 @@ Découpe une ligne en éléments colorés. Avance toujours d'au moins un caract�
 token(flux, etat) {
 ```
 
+## IMP
+
+### IMP-01
+
+Recopie un Markdown mis en page en ne gardant que les balises et attributs sûrs, avant impression.
+
+`web/impression.js`
+
+```js
+export function assainir(html) {
+```
+
+### IMP-02
+
+Prépare le code à imprimer : fichier entier, coloré et numéroté.
+
+`web/impression.js`
+
+```js
+export function feuilleCode(etat) {
+```
+
+### IMP-03
+
+Imprime le fichier actif sur fond blanc, avec les couleurs d'un thème clair.
+
+`web/app.js`
+
+```js
+const LIGNES_IMPRIMABLES = 20000;
+```
+
 ## LNG
 
 ### LNG-01
@@ -903,6 +1007,38 @@ Ouvre dans le navigateur une page du dépôt, et aucune autre adresse.
 
 ```rust
 pub async fn ouvrir_lien(adresse: String) -> Resultat<()> {
+```
+
+## MEN
+
+### MEN-01
+
+Contenu des menus. Une action impossible apparaît grisée.
+
+`web/app.js`
+
+```js
+const pleinEcran = async () => fenetre.setFullscreen(!(await fenetre.isFullscreen()));
+```
+
+### MEN-02
+
+Ouvre et ferme les menus déroulants.
+
+`web/app.js`
+
+```js
+let menuOuvert = null;
+```
+
+### MEN-03
+
+Navigation dans les menus au clavier, à partir de F10.
+
+`web/app.js`
+
+```js
+addEventListener("keydown", (e) => {
 ```
 
 ## MSG
@@ -1203,16 +1339,138 @@ Panneau de recherche dans le dossier.
 #fouille{flex:0 0 46%;display:flex;flex-direction:column;border-top:1px solid color-mix(in srgb,var(--ink) 26%
 ```
 
+### STY-09
+
+Atelier de thème.
+
+`web/style.css`
+
+```css
+#tchoix{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+```
+
+### STY-10
+
+Menus.
+
+`web/style.css`
+
+```css
+#menus{display:flex;margin-right:6px}
+```
+
+### STY-11
+
+Mise en page pour l'impression.
+
+`web/style.css`
+
+```css
+#papier{display:none}
+```
+
+## THE
+
+### THE-01
+
+Contenu d'un thème partageable : couleurs, styles et nom de police, rien d'autre.
+
+`src-tauri/src/themes.rs`
+
+```rust
+pub struct Theme {
+```
+
+### THE-02
+
+Couleur au format `#rrggbb` uniquement, contrôlée à la lecture.
+
+`src-tauri/src/themes.rs`
+
+```rust
+struct Couleur(String);
+```
+
+### THE-03
+
+Contrôle le format, les noms et la police. Un fichier reçu ne peut pas glisser de style ou d'adresse dans l'interface.
+
+`src-tauri/src/themes.rs`
+
+```rust
+fn valider(mut self) -> Resultat<Self> {
+```
+
+### THE-04
+
+Identifiant d'un thème, tiré de son nom et sans caractère de chemin.
+
+`src-tauri/src/themes.rs`
+
+```rust
+pub fn identifiant_valide(id: &str) -> bool {
+```
+
+### THE-05
+
+Thèmes de l'utilisateur, un fichier chacun, dans le dossier de configuration.
+
+`src-tauri/src/themes.rs`
+
+```rust
+pub struct Collection {
+```
+
+### THE-06
+
+Enregistre un thème sans écraser un autre thème du même nom.
+
+`src-tauri/src/themes.rs`
+
+```rust
+pub fn garder(&self, id: Option<String>, theme: Theme) -> Resultat<String> {
+```
+
 ## THM
 
 ### THM-01
 
-Palettes des quatre thèmes.
+Palettes des quatre thèmes fournis.
 
 `web/themes.js`
 
 ```js
-const CLES = ["--tint", "--ink", "--soft", "--acc", "--on", "--c1", "--c2", "--c3", "--c4", "--c5", "--c6"];
+const s = (couleur, italique = false, gras = false) => ({ couleur, gras, italique });
+```
+
+### THM-02
+
+Regroupe thèmes fournis, thèmes personnels et thème à l'essai.
+
+`web/themes.js`
+
+```js
+const perso = new Map();
+```
+
+### THM-03
+
+Mesure la lisibilité d'une couleur sur le fond, selon le calcul du WCAG.
+
+`web/themes.js`
+
+```js
+const composantes = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+```
+
+### THM-04
+
+Traduit un thème en variables CSS.
+
+`web/themes.js`
+
+```js
+export const pile = (police) => `${police ? `"${police}",` : ""}"JetBrains Mono",Consolas,monospace`;
 ```
 
 ## VER

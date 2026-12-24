@@ -1,8 +1,9 @@
 import { openSearchPanel } from "./recherche.js";
-import { copyLineDown, creer, texteDe, toggleComment, trier } from "./editeur.js";
+import { copyLineDown, creer, redo, selectAll, texteDe, toggleComment, trier, undo } from "./editeur.js";
 import { LANGAGES, deviner, parNom } from "./langages.js";
-import { apercu, genre } from "./apercu.js";
-import { THEMES, couleurs } from "./themes.js";
+import { apercu, enHtml, genre } from "./apercu.js";
+import { assainir, feuilleCode } from "./impression.js";
+import { INTERFACE, PREFIXE, SYNTAXE, contraste, couleurs, essayer, estPerso, ranger as rangerThemes, themeDe, tousLesThemes } from "./themes.js";
 import { FONDS, aPerso, exporter, flou, importer, net, vignette } from "./fonds.js";
 
 const { invoke } = window.__TAURI__.core;
@@ -548,7 +549,7 @@ function peindreFond() {
 function apparence() {
   const racine = document.documentElement;
   for (const [k, v] of Object.entries(couleurs(R))) racine.style.setProperty(k, v);
-  racine.style.colorScheme = THEMES[R.theme].mode;
+  racine.style.colorScheme = themeDe(R).mode === "clair" ? "light" : "dark";
   racine.style.setProperty("--op", `${R.teinte}%`);
   racine.style.setProperty("--code", `${R.teinteCode}%`);
   racine.style.setProperty("--fs", `${R.taille}px`);
@@ -568,18 +569,19 @@ function apparence() {
   for (const k of ["verre", "retour", "numeros", "majAuto"]) $(k).checked = R[k];
   $("bretour").textContent = R.retour ? "Retour auto" : "Lignes longues";
   $("themes").replaceChildren(
-    ...Object.entries(THEMES).map(([k, t]) => {
+    ...tousLesThemes().map(([k, t]) => {
       const a = el("i", { textContent: "let " });
-      a.style.background = t.c[0];
-      a.style.color = t.c[6];
+      a.style.background = t.interface.fond;
+      a.style.color = t.syntaxe.motCle.couleur;
       const s = el("b", { textContent: '"a"' });
-      s.style.color = t.c[7];
+      s.style.color = t.syntaxe.chaine.couleur;
       a.append(s);
       const b = el("button", { onclick: () => regler({ theme: k, accent: null }) }, a, el("span", { textContent: t.nom }));
       b.setAttribute("aria-pressed", k === R.theme);
       return b;
     }),
   );
+  for (const i of ["tmodifier", "texporter", "tsupprimer"]) $(i).hidden = !estPerso(R.theme);
   for (const b of $("fonds").children) b.setAttribute("aria-pressed", b.dataset.cle === R.fond);
 }
 function vignettes() {
@@ -788,6 +790,118 @@ $("mignorer").onclick = () => {
   $("maj").hidden = true;
 };
 
+// [ATE-01]
+const idTheme = () => R.theme.slice(PREFIXE.length);
+async function chargerThemes() {
+  rangerThemes((await appeler("lister_themes")) ?? []);
+}
+async function adopter(id) {
+  await chargerThemes();
+  regler({ theme: PREFIXE + id, accent: null });
+}
+async function importerThemes() {
+  const ids = await appeler("importer_themes");
+  if (!ids?.length) return chargerThemes().then(apparence);
+  await adopter(ids.at(-1));
+  avisPolice(themeDe(R).police);
+}
+const exporterTheme = async () => (await appeler("exporter_theme", { id: idTheme() })) && dire("Thème exporté. Le fichier .luxtheme peut être partagé.");
+async function supprimerTheme() {
+  const choix = await demander(`Supprimer le thème « ${themeDe(R).nom} » ?`, [["annuler", "Annuler"], ["oui", "Supprimer"]], true);
+  if (choix !== "oui") return;
+  if ((await appeler("supprimer_theme", { id: idTheme() })) === undefined) return;
+  regler({ theme: "nuit", accent: null });
+  await chargerThemes();
+  apparence();
+}
+
+// [ATE-02]
+function policePresente(police) {
+  if (!police || police === "JetBrains Mono") return true;
+  const c = document.createElement("canvas").getContext("2d");
+  const large = (pile) => ((c.font = `72px ${pile}`), c.measureText("mmmmwwwwiiii@#0123").width);
+  return ["monospace", "serif", "sans-serif"].some((base) => large(`"${police}",${base}`) !== large(base));
+}
+const avisPolice = (police) => policePresente(police) || dire(`La police ${police} n'est pas installée sur cet ordinateur, JetBrains Mono la remplace.`, 7000);
+
+// [ATE-03]
+let atelier = null;
+function ouvrirAtelier(id) {
+  const base = structuredClone(themeDe(R));
+  const theme = { format: 1, nom: id ? base.nom : `${base.nom} (copie)`, auteur: id ? base.auteur : "", mode: base.mode, police: base.police, interface: base.interface, syntaxe: base.syntaxe };
+  if (!id && R.accent) theme.interface.accent = R.accent;
+  atelier = { id, theme };
+  $("anom").value = theme.nom;
+  $("aauteur").value = theme.auteur;
+  $("aclair").checked = theme.mode === "clair";
+  $("apolice").value = theme.police;
+  const pastille = (cible, cle, nom) => {
+    const i = el("input", { type: "color", value: cible[cle], oninput: () => ((cible[cle] = i.value), essai()) });
+    i.setAttribute("aria-label", nom);
+    return i;
+  };
+  const bascule = (cible, cle, texte, titre) => {
+    const b = el("button", { type: "button", title: titre, onclick: () => ((cible[cle] = !cible[cle]), b.setAttribute("aria-pressed", cible[cle]), essai()) }, texte);
+    b.setAttribute("aria-label", titre);
+    b.setAttribute("aria-pressed", cible[cle]);
+    return b;
+  };
+  const rangee = (cle, nom, ...reste) => {
+    const d = el("div", { className: "nuance" }, el("span", { textContent: nom }), el("small", { id: `avis-${cle}` }), ...reste);
+    return d;
+  };
+  $("ainterface").replaceChildren(...INTERFACE.map(([cle, nom]) => rangee(cle, nom, pastille(theme.interface, cle, nom))));
+  $("asyntaxe").replaceChildren(
+    ...SYNTAXE.map(([cle, nom]) => {
+      const style = theme.syntaxe[cle];
+      return rangee(cle, nom, bascule(style, "gras", el("b", { textContent: "G" }), `${nom} en gras`), bascule(style, "italique", el("i", { textContent: "I" }), `${nom} en italique`), pastille(style, "couleur", nom));
+    }),
+  );
+  $("apparence").hidden = true;
+  $("atelier").hidden = false;
+  essai();
+}
+
+// [ATE-04]
+function essai() {
+  const { theme } = atelier;
+  essayer(theme);
+  apparence();
+  rendu();
+  const { fond } = theme.interface;
+  const juger = (cle, couleur) => ($(`avis-${cle}`).textContent = contraste(couleur, fond) < 3 ? "peu lisible" : "");
+  for (const cle of ["texte", "discret", "accent"]) juger(cle, theme.interface[cle]);
+  for (const [cle] of SYNTAXE) juger(cle, theme.syntaxe[cle].couleur);
+  $("aavis").textContent = policePresente(theme.police) ? "La police n'est pas incluse dans le fichier partagé, seulement son nom." : "Cette police n'est pas installée ici : JetBrains Mono la remplace.";
+}
+function fermerAtelier() {
+  essayer(null);
+  atelier = null;
+  $("atelier").hidden = true;
+  apparence();
+  rendu();
+}
+async function garderAtelier() {
+  const { id, theme } = atelier;
+  const garde = await appeler("garder_theme", { id, theme });
+  if (!garde) return;
+  fermerAtelier();
+  await adopter(garde);
+  dire(`Thème « ${themeDe(R).nom} » enregistré.`);
+}
+$("anom").oninput = () => (atelier.theme.nom = $("anom").value);
+$("aauteur").oninput = () => (atelier.theme.auteur = $("aauteur").value);
+$("aclair").onchange = () => ((atelier.theme.mode = $("aclair").checked ? "clair" : "sombre"), essai());
+$("apolice").oninput = () => ((atelier.theme.police = $("apolice").value.replace(/[^\p{L}\p{N} _-]/gu, "").trim()), essai());
+$("aannuler").onclick = fermerAtelier;
+$("agarder").onclick = garderAtelier;
+$("tcreer").onclick = () => ouvrirAtelier(null);
+$("tmodifier").onclick = () => ouvrirAtelier(idTheme());
+$("timporter").onclick = importerThemes;
+$("texporter").onclick = exporterTheme;
+$("tsupprimer").onclick = supprimerTheme;
+$("tligne").onclick = () => appeler("ouvrir_lien", { adresse: "https://github.com/D-Goth/Black-LUX/tree/main/themes" });
+
 // [CMD-09]
 const langage = (l) => {
   const d = D();
@@ -842,11 +956,165 @@ function commandes() {
     ["Activer ou couper le verre", "", () => regler({ verre: !R.verre })],
     ["Retour à la ligne automatique", "", () => regler({ retour: !R.retour })],
     ["Vérifier les mises à jour", "", () => verifierMaj(false)],
-    ["Apparence…", "", () => ($("apparence").hidden = false)],
-    ...Object.entries(THEMES).map(([k, t]) => [`Thème : ${t.nom}`, "", () => regler({ theme: k, accent: null })]),
+    ["Imprimer…", "Ctrl+Maj+I", imprimer],
+    ["Plein écran", "F11", pleinEcran],
+    ["Options, apparence et thèmes…", "Ctrl+,", ouvrirOptions],
+    ["Créer un thème…", "", () => ouvrirAtelier(null)],
+    ["Importer des thèmes…", "", importerThemes],
+    ...tousLesThemes().map(([k, t]) => [`Thème : ${t.nom}`, "", () => regler({ theme: k, accent: null })]),
     ...Object.entries(FONDS).map(([k, f]) => [`Fond d'écran : ${f[0]}`, "", () => regler({ fond: k, verre: true })]),
   ];
 }
+
+// [IMP-03]
+const LIGNES_IMPRIMABLES = 20000;
+async function imprimer() {
+  const d = D();
+  if (!d) return;
+  const etat = ed.vue.state;
+  if (etat.doc.lines > LIGNES_IMPRIMABLES) return dire(`Ce fichier dépasse ${LIGNES_IMPRIMABLES.toLocaleString("fr")} lignes, il ne peut pas être imprimé.`);
+  let rendre = false;
+  if (genre(d.nom, d.langage.nom) === "md") {
+    const choix = await demander("Que voulez-vous imprimer ?", [["annuler", "Annuler"], ["code", "Le texte brut"], ["rendu", "La mise en page"]]);
+    if (choix === "annuler") return;
+    rendre = choix === "rendu";
+  }
+  const papier = $("papier");
+  for (const [k, v] of Object.entries(couleurs({ theme: themeDe(R).mode === "clair" ? R.theme : "jour", accent: null }))) papier.style.setProperty(k, v);
+  papier.style.setProperty("--police", couleurs(R)["--police"]);
+  let contenu;
+  if (rendre) contenu = assainir(enHtml(etat.doc.toString()));
+  else {
+    contenu = feuilleCode(etat);
+    contenu.className = "code";
+  }
+  papier.replaceChildren(el("header", { textContent: `${d.nom} · ${new Date().toLocaleDateString("fr", { dateStyle: "long" })}` }), contenu);
+  await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  await appeler("imprimer");
+}
+
+// [MEN-01]
+const pleinEcran = async () => fenetre.setFullscreen(!(await fenetre.isFullscreen()));
+const ouvrirOptions = () => {
+  $("palette").hidden = true;
+  $("apparence").hidden = !$("apparence").hidden;
+};
+async function toutEnregistrer() {
+  for (const d of [...docs.values()].filter(modifie)) if ((d.etat || d.id === actif) && !(await enregistrer(d))) return;
+}
+async function coller() {
+  ed.vue.focus();
+  if (document.execCommand("paste")) return;
+  try {
+    ed.vue.dispatch(ed.vue.state.replaceSelection(await navigator.clipboard.readText()), { userEvent: "input.paste", scrollIntoView: true });
+  } catch {
+    dire("Utilisez Ctrl+V pour coller.");
+  }
+}
+const presse = (action) => surVue(() => document.execCommand(action));
+const MENUS = {
+  Fichier: () => [
+    ["Nouveau fichier", "Ctrl+N", nouveau], ["Ouvrir des fichiers…", "Ctrl+O", ouvrirFichiers], ["Ouvrir un dossier…", "Ctrl+Maj+O", ouvrirDossier], null,
+    ["Enregistrer", "Ctrl+S", () => enregistrer(), !D()], ["Enregistrer sous…", "Ctrl+Maj+S", () => enregistrerSous(), !D()], ["Tout enregistrer", "", toutEnregistrer, ![...docs.values()].some(modifie)], ["Versions précédentes…", "", versions, !D()?.chemin], null,
+    ["Imprimer…", "Ctrl+Maj+I", imprimer, !D()], null,
+    ["Fermer l'onglet", "Ctrl+W", () => fermerOnglet(actif), !D()], ["Quitter", "Alt+F4", quitter],
+  ],
+  Édition: () => {
+    const non = !D();
+    return [
+      ["Annuler", "Ctrl+Z", surVue(undo), non], ["Rétablir", "Ctrl+Y", surVue(redo), non], null,
+      ["Couper", "Ctrl+X", presse("cut"), non], ["Copier", "Ctrl+C", presse("copy"), non], ["Coller", "Ctrl+V", coller, non], ["Tout sélectionner", "Ctrl+A", surVue(selectAll), non], null,
+      ["Rechercher et remplacer", "Ctrl+F", chercher, non], ["Rechercher dans le dossier", "Ctrl+Maj+F", ouvrirFouille], null,
+      ["Commenter la ligne", "Ctrl+:", surVue(toggleComment), non], ["Dupliquer la ligne", "Ctrl+Maj+D", surVue(copyLineDown), non], ["Trier les lignes", "F9", surVue(trier), non],
+    ];
+  },
+  Affichage: () => [
+    [R.lateral ? "Masquer les dossiers" : "Afficher les dossiers", "Ctrl+B", () => regler({ lateral: !R.lateral })], ["Aperçu côte à côte", "Ctrl+E", basculerApercu, !(D() && genre(D().nom, D().langage.nom))], [R.retour ? "Laisser les lignes longues" : "Retour à la ligne automatique", "", () => regler({ retour: !R.retour })], null,
+    ["Agrandir le texte", "Ctrl++", () => zoomer(1)], ["Réduire le texte", "Ctrl+-", () => zoomer(-1)], null,
+    ["Changer le langage…", "", choisirLangage, !D()], ["Changer l'encodage…", "", choisirEncodage, !D()], ["Palette de commandes", "Ctrl+P", () => palette()], null,
+    ["Plein écran", "F11", pleinEcran],
+  ],
+  Options: null,
+};
+const zoomer = (n) => regler({ taille: Math.min(28, Math.max(10, R.taille + n)) });
+
+// [MEN-02]
+let menuOuvert = null;
+function fermerMenu() {
+  if (!menuOuvert) return;
+  menuOuvert.setAttribute("aria-expanded", "false");
+  menuOuvert = null;
+  $("deroulant").hidden = true;
+}
+function ouvrirMenu(b, clavier) {
+  fermerMenu();
+  const lignes = MENUS[b.textContent];
+  if (!lignes) return;
+  menuOuvert = b;
+  b.setAttribute("aria-expanded", "true");
+  $("palette").hidden = $("apparence").hidden = true;
+  $("deroulant").replaceChildren(
+    ...lignes().map((l) => {
+      if (!l) return el("hr");
+      const [nom, touche, action, inactif] = l;
+      const i = el("button", { disabled: !!inactif, onclick: () => (fermerMenu(), action()) }, el("span", { textContent: nom }), el("small", { textContent: touche }));
+      i.setAttribute("role", "menuitem");
+      i.onpointerenter = () => i.focus();
+      return i;
+    }),
+  );
+  const { left, bottom } = b.getBoundingClientRect();
+  $("deroulant").style.left = `${left}px`;
+  $("deroulant").style.top = `${bottom + 9}px`;
+  $("deroulant").hidden = false;
+  if (clavier) $("deroulant").querySelector("button:enabled")?.focus();
+}
+const boutonsMenu = Object.keys(MENUS).map((nom) => {
+  const b = el("button", { textContent: nom });
+  b.setAttribute("role", "menuitem");
+  if (MENUS[nom]) {
+    b.setAttribute("aria-haspopup", "menu");
+    b.setAttribute("aria-expanded", "false");
+  }
+  b.onclick = (e) => {
+    if (!MENUS[nom]) return fermerMenu(), ouvrirOptions();
+    if (menuOuvert === b) fermerMenu();
+    else ouvrirMenu(b, e.detail === 0);
+  };
+  b.onpointerenter = () => menuOuvert && menuOuvert !== b && MENUS[nom] && ouvrirMenu(b);
+  return b;
+});
+$("menus").append(...boutonsMenu);
+
+// [MEN-03]
+addEventListener("keydown", (e) => {
+  if (!menuOuvert) {
+    if (e.key === "F10" && !e.shiftKey) {
+      e.preventDefault();
+      ouvrirMenu(boutonsMenu[0], true);
+    }
+    return;
+  }
+  const liste = [...$("deroulant").querySelectorAll("button:enabled")];
+  const rang = liste.indexOf(document.activeElement);
+  const avecMenu = boutonsMenu.filter((b) => MENUS[b.textContent]);
+  const voisin = (n) => ouvrirMenu(avecMenu[(avecMenu.indexOf(menuOuvert) + n + avecMenu.length) % avecMenu.length], true);
+  const faire = {
+    ArrowDown: () => liste[(rang + 1) % liste.length]?.focus(),
+    ArrowUp: () => liste.at(rang <= 0 ? -1 : rang - 1)?.focus(),
+    ArrowRight: () => voisin(1),
+    ArrowLeft: () => voisin(-1),
+    Escape: () => {
+      fermerMenu();
+      if (D()) ed.vue.focus();
+    },
+  }[e.key];
+  if (faire) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    faire();
+  }
+}, true);
 
 // [PAL-01]
 let source = [];
@@ -883,6 +1151,7 @@ function lancer(i) {
 const RACCOURCIS = {
   "ctrl+n": nouveau, "ctrl+o": ouvrirFichiers, "ctrl+shift+o": ouvrirDossier, "ctrl+s": () => enregistrer(), "ctrl+shift+s": () => enregistrerSous(), "ctrl+w": () => fermerOnglet(actif),
   "ctrl+f": chercher, "ctrl+shift+f": ouvrirFouille, "ctrl+h": chercher, "ctrl+e": basculerApercu, "ctrl+p": () => palette(), "ctrl+shift+p": () => palette(), "ctrl+b": () => regler({ lateral: !R.lateral }),
+  "ctrl+shift+i": imprimer, "ctrl+,": ouvrirOptions, f11: pleinEcran, "ctrl++": () => zoomer(1), "ctrl+shift++": () => zoomer(1), "ctrl+=": () => zoomer(1), "ctrl+-": () => zoomer(-1),
   "ctrl+tab": () => tourner(1), "ctrl+shift+tab": () => tourner(-1), "ctrl+pagedown": () => tourner(1), "ctrl+pageup": () => tourner(-1),
 };
 function tourner(sens) {
@@ -912,7 +1181,7 @@ addEventListener("keydown", (e) => {
 // [CLV-02]
 const clic = {
   bdossiers: () => regler({ lateral: !R.lateral }), bouvrir: ouvrirFichiers, benregistrer: () => enregistrer(), bapercu: basculerApercu, bpalette: () => palette(),
-  bapparence: () => ($("apparence").hidden = !$("apparence").hidden), breduire: () => fenetre.minimize(), bagrandir: () => fenetre.toggleMaximize(), bfermer: quitter,
+  bapparence: ouvrirOptions, breduire: () => fenetre.minimize(), bagrandir: () => fenetre.toggleMaximize(), bfermer: quitter,
   bdossier: ouvrirDossier, vnouveau: nouveau, vdossier: ouvrirDossier, bretour: () => regler({ retour: !R.retour }), langage: choisirLangage, encodage: choisirEncodage, image: choisirImage,
   fins: () => {
     D().fins = D().fins === "LF" ? "CRLF" : "LF";
@@ -951,7 +1220,8 @@ $("onglets").addEventListener("wheel", (e) => {
 }, { passive: false });
 addEventListener("pointerdown", (e) => {
   if (!e.target.closest("#palette, #bpalette, #langage, #encodage")) $("palette").hidden = true;
-  if (!e.target.closest("#apparence, #bapparence")) $("apparence").hidden = true;
+  if (!e.target.closest("#apparence, #bapparence, #menus")) $("apparence").hidden = true;
+  if (!e.target.closest("#deroulant, #menus")) fermerMenu();
 });
 addEventListener("contextmenu", (e) => {
   if (!e.target.closest("#code, input")) e.preventDefault();
@@ -1000,6 +1270,8 @@ async function demarrer() {
   const image = await appeler("lire_fond");
   if (image?.byteLength) await importer(image).catch(() => {});
   if (R.fond === "perso" && !aPerso()) R.fond = "cretes";
+  await chargerThemes();
+  if (R.theme.startsWith(PREFIXE) && !estPerso(R.theme)) R.theme = "nuit";
   vignettes();
   apparence();
 

@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "nom": "Papier journal",
+  "auteur": "Black-Lab",
+  "mode": "clair",
+  "police": "",
+  "interface": {
+    "fond": "#f4f1ea",
+    "texte": "#1c1b19",
+    "discret": "#5d5a53",
+    "accent": "#8a2f1d"
+  },
+  "syntaxe": {
+    "commentaire": {
+      "couleur": "#6f6a60",
+      "gras": false,
+      "italique": true
+    },
+    "motCle": {
+      "couleur": "#8a2f1d",
+      "gras": true,
+      "italique": false
+    },
+    "chaine": {
+      "couleur": "#2f5d3a",
+      "gras": false,
+      "italique": false
+    },
+    "nombre": {
+      "couleur": "#7a4b00",
+      "gras": false,
+      "italique": false
+    },
+    "definition": {
+      "couleur": "#1c3f73",
+      "gras": false,
+      "italique": false
+    },
+    "attribut": {
+      "couleur": "#5c3b6e",
+      "gras": false,
+      "italique": false
+    }
+  }
+}

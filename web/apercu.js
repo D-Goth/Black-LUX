@@ -1,14 +1,16 @@
 import { Marked } from "marked";
-import { THEMES, couleurs } from "./themes.js";
+import { couleurs, themeDe } from "./themes.js";
 
 const marked = new Marked({ gfm: true, async: false });
+
+export const enHtml = (texte) => marked.parse(texte);
 
 // [APE-01]
 export const genre = (nom, langage) => (langage === "Markdown" ? "md" : langage === "HTML" ? "html" : /\.svg$/i.test(nom) ? "svg" : null);
 
 const feuille = (r, g) => {
   const c = couleurs(r);
-  return `:root{color-scheme:${THEMES[r.theme].mode}}body{margin:0;padding:22px 26px;color:${c["--ink"]};font:16px/1.65 "Segoe UI",Ubuntu,system-ui,sans-serif;overflow-wrap:anywhere}h1,h2,h3,h4{line-height:1.2;margin:1.3em 0 .5em}h1{font-size:30px;margin-top:0}h2{font-size:22px}h3{font-size:18px}a{color:${c["--acc"]}}code,pre{font-family:"JetBrains Mono",Consolas,monospace;font-size:14px;background:${c["--ink"]}18;border-radius:6px}code{padding:2px 6px}pre{padding:12px 14px;overflow:auto}pre code{padding:0;background:none}table{border-collapse:collapse}th,td{border:1px solid ${c["--ink"]}38;padding:6px 12px;text-align:left}blockquote{margin:1em 0;padding:10px 16px;background:${c["--acc"]}22;border-radius:8px}blockquote p{margin:0}img{max-width:100%}hr{border:0;border-top:1px solid ${c["--ink"]}38}li:has(>input){list-style:none;margin-left:-22px}${g === "svg" ? "body{display:grid;place-items:center;height:100vh;box-sizing:border-box}svg{width:100%;height:100%}" : ""}`;
+  return `:root{color-scheme:${themeDe(r).mode === "clair" ? "light" : "dark"}}body{margin:0;padding:22px 26px;color:${c["--ink"]};font:16px/1.65 "Segoe UI",Ubuntu,system-ui,sans-serif;overflow-wrap:anywhere}h1,h2,h3,h4{line-height:1.2;margin:1.3em 0 .5em}h1{font-size:30px;margin-top:0}h2{font-size:22px}h3{font-size:18px}a{color:${c["--acc"]}}code,pre{font-family:${c["--police"]};font-size:14px;background:${c["--ink"]}18;border-radius:6px}code{padding:2px 6px}pre{padding:12px 14px;overflow:auto}pre code{padding:0;background:none}table{border-collapse:collapse}th,td{border:1px solid ${c["--ink"]}38;padding:6px 12px;text-align:left}blockquote{margin:1em 0;padding:10px 16px;background:${c["--acc"]}22;border-radius:8px}blockquote p{margin:0}img{max-width:100%}hr{border:0;border-top:1px solid ${c["--ink"]}38}li:has(>input){list-style:none;margin-left:-22px}${g === "svg" ? "body{display:grid;place-items:center;height:100vh;box-sizing:border-box}svg{width:100%;height:100%}" : ""}`;
 };
 
 // [APE-02]
@@ -33,7 +35,7 @@ export function apercu(cadre) {
       cadre.srcdoc = "";
     },
     montrer({ id, g, texte, r, defil }) {
-      const c = `${id}|${g}|${r.theme}|${r.accent}`;
+      const c = `${id}|${g}|${JSON.stringify(couleurs(r))}`;
       if (c === cle && texte === texteMontre && montre) return;
       const meme = c === cle && montre === g;
       const corps = g === "md" ? marked.parse(texte) : g === "svg" ? texte.replace(/^\s*<\?xml[^>]*>/, "") : "";

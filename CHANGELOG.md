@@ -10,4 +10,6 @@ Première version de Black L.U.X.
 - Recherche et remplacement dans un fichier ou dans tout un dossier.
 - Versions précédentes, détection des modifications extérieures, session restaurée.
 - Quatre thèmes, fonds d'écran et verre fumé.
+- Création de thèmes, à exporter et importer dans un fichier `.luxtheme`.
+- Menus Fichier, Édition, Affichage et Options, impression, plein écran.
 - Mises à jour signées, vérifiées au démarrage et installées à la demande.

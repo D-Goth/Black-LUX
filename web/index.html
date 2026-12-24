@@ -11,6 +11,7 @@
 <div id="app">
 <header id="barre" class="verre" data-tauri-drag-region>
 <b data-tauri-drag-region><img src="logo.png" alt="" data-tauri-drag-region draggable="false">Black L.U.X.</b>
+<nav id="menus" role="menubar" aria-label="Menu principal"></nav>
 <button id="bdossiers" aria-label="Afficher ou masquer les dossiers" title="Dossiers (Ctrl+B)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
 <button id="bouvrir" aria-label="Ouvrir des fichiers" title="Ouvrir des fichiers (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 18V6h6l2 2h8v3M3 18l3-7h16l-3 7z"/></svg></button>
 <button id="benregistrer" aria-label="Enregistrer" title="Enregistrer (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M4 4h12l4 4v12H4zM8 4v5h7V4M8 20v-6h8v6"/></svg></button>
@@ -18,7 +19,7 @@
 <span class="large" data-tauri-drag-region></span>
 <button id="bpalette" title="Fichiers et commandes (Ctrl+P)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>Commandes et fichiers</span></button>
 <span class="large" data-tauri-drag-region></span>
-<button id="bapparence" aria-label="Apparence et réglages" title="Apparence et réglages"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11zM12 20V3"/></svg></button>
+<button id="bapparence" aria-label="Options" title="Options (Ctrl+,)"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11zM12 20V3"/></svg></button>
 <span class="trait"></span>
 <button id="breduire" class="fen" aria-label="Réduire"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
 <button id="bagrandir" class="fen" aria-label="Agrandir"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
@@ -44,8 +45,9 @@
 </main>
 <footer id="etat" class="verre"><span id="position"></span><span id="longueur"></span><span class="large"></span><button id="bretour"></button><button id="fins" title="Changer les fins de ligne"></button><button id="encodage" title="Changer l'encodage"></button><button id="langage" title="Changer le langage"></button></footer>
 </div>
-<section id="apparence" class="verre volet" hidden aria-label="Apparence">
+<section id="apparence" class="verre volet" hidden aria-label="Options">
 <h2>Thème</h2><div class="grille" id="themes"></div>
+<div id="tchoix"><button id="tcreer">Créer un thème…</button><button id="timporter">Importer…</button><button id="tmodifier">Modifier…</button><button id="texporter">Exporter…</button><button id="tsupprimer">Supprimer</button><button id="tligne">Thèmes en ligne</button></div>
 <h2>Fond d'écran</h2><div class="grille" id="fonds"></div>
 <button id="image" class="contour">Choisir une image…</button>
 <h2>Verre</h2>
@@ -67,13 +69,28 @@
 <h2>Réinitialiser</h2>
 <button id="origine" class="contour">Rétablir l'apparence d'origine</button>
 </section>
+<section id="atelier" class="verre volet" hidden aria-label="Atelier de thème">
+<h2>Thème</h2>
+<label class="champ">Nom<input type="text" id="anom" maxlength="60" autocomplete="off"></label>
+<label class="champ">Auteur (facultatif)<input type="text" id="aauteur" maxlength="60" autocomplete="off"></label>
+<label class="nuance"><span>Thème clair</span><input type="checkbox" id="aclair"></label>
+<h2>Interface</h2><div id="ainterface"></div>
+<h2>Syntaxe</h2><div id="asyntaxe"></div>
+<h2>Police du code</h2>
+<input type="text" id="apolice" list="polices" maxlength="60" autocomplete="off" spellcheck="false" placeholder="JetBrains Mono" aria-label="Police du code">
+<datalist id="polices"><option value="Cascadia Code"><option value="Consolas"><option value="Courier New"><option value="DejaVu Sans Mono"><option value="Fira Code"><option value="Hack"><option value="IBM Plex Mono"><option value="Source Code Pro"><option value="Ubuntu Mono"></datalist>
+<p id="aavis"></p>
+<div id="apied"><button id="aannuler">Annuler</button><button id="agarder" class="fort">Enregistrer</button></div>
+</section>
 <section id="palette" class="verre volet" hidden aria-label="Commandes"><input id="pq" aria-label="Rechercher une commande" spellcheck="false" autocomplete="off"><div id="liste"></div></section>
 <section id="maj" class="verre volet" hidden aria-label="Mise à jour disponible">
 <b id="mtitre"></b><div id="mnotes"></div><progress id="mpart" max="100" hidden></progress>
 <div id="mchoix"><button id="mignorer">Ignorer cette version</button><button id="mtard">Plus tard</button><button id="mvoir">Voir sur GitHub</button><button id="minstaller" class="fort">Installer et redémarrer</button></div>
 </section>
+<div id="deroulant" class="verre volet" role="menu" hidden></div>
 <div id="message" class="verre" role="status" hidden></div>
 <dialog id="question" class="verre"><p id="qtexte"></p><div id="qchoix"></div></dialog>
+<article id="papier"></article>
 <script src="app.js"></script>
 </body>
 </html>
