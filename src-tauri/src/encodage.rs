@@ -68,10 +68,11 @@ pub fn decoder(octets: &[u8]) -> Resultat<Decode> {
 }
 
 fn utf16(octets: &[u8], lire: fn([u8; 2]) -> u16) -> Resultat<String> {
-    if !octets.len().is_multiple_of(2) {
+    let (paires, reste) = octets.as_chunks::<2>();
+    if !reste.is_empty() {
         return Err(Erreur::Binaire);
     }
-    let unites = octets.chunks_exact(2).map(|p| lire([p[0], p[1]]));
+    let unites = paires.iter().map(|p| lire(*p));
     char::decode_utf16(unites)
         .collect::<Result<String, _>>()
         .map_err(|_| Erreur::Binaire)
