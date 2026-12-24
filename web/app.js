@@ -370,7 +370,7 @@ function demander(texte, choix, prudent = false) {
 async function liberer(d) {
   if (!modifie(d)) return true;
   if (!(await remplir(d))) return true;
-  const choix = await demander(`Enregistrer les modifications de ${d.nom} avant de fermer ?`, [["annuler", "Annuler"], ["non", "Ne pas enregistrer"], ["oui", "Enregistrer"]]);
+  const choix = await demander(`Enregistrer les modifications de ${d.nom} avant de fermer\u00a0?`, [["annuler", "Annuler"], ["non", "Ne pas enregistrer"], ["oui", "Enregistrer"]]);
   return choix === "non" || (choix === "oui" && (await enregistrer(d)));
 }
 async function fermerOnglet(id) {
@@ -617,6 +617,134 @@ async function choisirImage() {
   await appeler("garder_fond", await exporter());
 }
 
+// [FOU-01]
+let fouilleDossier = null;
+let fouilleRequete = null;
+let trouvailles = null;
+let coches = new Set();
+let fouilleAttente;
+const enfonce = (id) => $(id).getAttribute("aria-pressed") === "true";
+const pluriel = (n, mot) => `${n.toLocaleString("fr")} ${mot}${n > 1 ? "s" : ""}`;
+const requeteFouille = () => ({ texte: $("fq").value, casse: enfonce("fcasse"), mot: enfonce("fmot"), regex: enfonce("fregex"), sousDossiers: enfonce("fsous") });
+
+async function ouvrirFouille() {
+  const dossier = courant && courant !== LIBRE ? courant : racines[0]?.chemin;
+  if (!dossier) return dire("Ouvrez d'abord un dossier.");
+  const s = D() ? ed.vue.state.sliceDoc(ed.vue.state.selection.main.from, ed.vue.state.selection.main.to) : "";
+  if (s && !s.includes("\n")) $("fq").value = s;
+  fouilleDossier = dossier;
+  $("fouille").hidden = false;
+  $("fq").focus();
+  $("fq").select();
+  await fouiller();
+}
+function fermerFouille() {
+  $("fouille").hidden = true;
+  if (D()) ed.vue.focus();
+}
+
+// [FOU-02]
+async function fouiller() {
+  clearTimeout(fouilleAttente);
+  const requete = requeteFouille();
+  trouvailles = null;
+  if (!requete.texte) {
+    $("fbilan").textContent = `Dossier : ${nomDe(fouilleDossier)}`;
+    return dessinerFouille();
+  }
+  $("fbilan").textContent = "Recherche…";
+  let res;
+  try {
+    res = await invoke("chercher_dossier", { chemin: fouilleDossier, requete });
+  } catch (e) {
+    $("fbilan").textContent = String(e);
+    return dessinerFouille();
+  }
+  if (!res) return;
+  trouvailles = res;
+  fouilleRequete = requete;
+  coches = new Set(res.fichiers.map((f) => f.chemin));
+  const notes = [
+    res.tronque && "liste incomplète, précisez la recherche",
+    res.illisibles && `${pluriel(res.illisibles, "élément")} illisible${res.illisibles > 1 ? "s" : ""}`,
+    res.ignores && `dossiers techniques ignorés (.git, node_modules, target, vendor…)`,
+  ].filter(Boolean);
+  $("fbilan").textContent = [`${res.total ? pluriel(res.total, "résultat") : "Aucun résultat"}${res.total ? ` dans ${pluriel(res.fichiers.length, "fichier")}` : ""} · ${nomDe(fouilleDossier)}`, ...notes].join(" · ");
+  dessinerFouille();
+}
+
+// [FOU-03]
+function dessinerFouille() {
+  $("ftout").disabled = !trouvailles?.total;
+  $("fliste").replaceChildren(
+    ...(trouvailles?.fichiers ?? []).map((f, rang) => {
+      const coche = el("input", { type: "checkbox", checked: true, title: "Inclure dans le remplacement" });
+      coche.setAttribute("aria-label", `Inclure ${f.relatif} dans le remplacement`);
+      coche.onclick = (e) => e.stopPropagation();
+      coche.onchange = () => coches[coche.checked ? "add" : "delete"](f.chemin);
+      const d = el("details", { open: rang < 30 }, el("summary", {}, coche, el("span", { textContent: f.relatif }), el("small", { textContent: f.occurrences.length })));
+      const remplir = () => {
+        if (!d.open || d.children.length > 1) return;
+        d.append(...f.occurrences.map((o) => el("button", { onclick: () => allerA(f.chemin, o) }, el("small", { textContent: o.ligne }), el("span", {}, o.avant, el("mark", { textContent: o.trouve }), o.apres))));
+      };
+      d.ontoggle = remplir;
+      remplir();
+      return d;
+    }),
+  );
+}
+async function allerA(chemin, o) {
+  if (!parChemin.has(chemin)) {
+    const n = await reveler(parentDe(chemin));
+    if (n) await choisir(n);
+  }
+  await ouvrirFichier(chemin);
+  if (D()?.chemin === chemin) ed.aller(o.ligne, o.colonne, o.longueur);
+}
+
+// [FOU-04]
+async function toutRemplacer() {
+  clearTimeout(fouilleAttente);
+  if (!trouvailles || JSON.stringify(requeteFouille()) !== JSON.stringify(fouilleRequete)) await fouiller();
+  if (!trouvailles?.total) return;
+  if (trouvailles.tronque) return dire("La liste est incomplète : précisez la recherche avant de remplacer.");
+  const requete = fouilleRequete;
+  const remplacement = $("fr").value;
+  const choisis = trouvailles.fichiers.filter((f) => coches.has(f.chemin));
+  if (!choisis.length) return dire("Aucun fichier coché.");
+  const sales = choisis.map((f) => docs.get(parChemin.get(f.chemin))).filter((d) => d && modifie(d));
+  if (sales.length) return dire(`Enregistrez d'abord : ${sales.map((d) => d.nom).join(", ")}.`, 7000);
+  const total = choisis.reduce((n, f) => n + f.occurrences.length, 0);
+  const par = remplacement ? `par « ${remplacement} »` : "par rien (suppression)";
+  const choix = await demander(`Remplacer ${pluriel(total, "occurrence")} de « ${requete.texte} » ${par} dans ${pluriel(choisis.length, "fichier")}\u00a0? L'ancienne version de chaque fichier sera conservée.`, [["annuler", "Annuler"], ["oui", "Remplacer"]], true);
+  if (choix !== "oui") return;
+  const res = await appeler("remplacer_dossier", { requete, remplacement, cibles: choisis.map(({ chemin, empreinte }) => ({ chemin, empreinte })) });
+  if (!res) return;
+  await surveiller();
+  await fouiller();
+  const faits = res.filter((r) => r.nombre);
+  const rates = res.filter((r) => r.erreur);
+  const bilan = `${pluriel(faits.reduce((n, r) => n + r.nombre, 0), "remplacement")} dans ${pluriel(faits.length, "fichier")}.`;
+  dire(rates.length ? `${bilan} Non traités : ${rates.map((r) => `${nomDe(r.chemin)} (${r.erreur})`).join(" ")}` : bilan, rates.length ? 12000 : 5000);
+}
+for (const id of ["fcasse", "fmot", "fregex", "fsous"])
+  $(id).onclick = () => {
+    $(id).setAttribute("aria-pressed", !enfonce(id));
+    fouiller();
+  };
+$("fq").oninput = () => {
+  clearTimeout(fouilleAttente);
+  fouilleAttente = setTimeout(fouiller, 300);
+};
+$("fq").onkeydown = (e) => {
+  if (e.key === "Enter") fouiller();
+};
+$("fouille").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") fermerFouille();
+});
+$("ftout").onclick = toutRemplacer;
+$("ffermer").onclick = fermerFouille;
+
 // [CMD-09]
 const langage = (l) => {
   const d = D();
@@ -660,6 +788,7 @@ function commandes() {
     ["Versions précédentes…", "", versions],
     ["Fermer l'onglet", "Ctrl+W", () => fermerOnglet(actif)],
     ["Rechercher et remplacer", "Ctrl+F", chercher],
+    ["Rechercher et remplacer dans le dossier", "Ctrl+Maj+F", ouvrirFouille],
     ["Aperçu côte à côte", "Ctrl+E", basculerApercu],
     ["Commenter la ligne", "Ctrl+:", surVue(toggleComment)],
     ["Dupliquer la ligne", "Ctrl+Maj+D", surVue(copyLineDown)],
@@ -709,7 +838,7 @@ function lancer(i) {
 // [CLV-01]
 const RACCOURCIS = {
   "ctrl+n": nouveau, "ctrl+o": ouvrirFichiers, "ctrl+shift+o": ouvrirDossier, "ctrl+s": () => enregistrer(), "ctrl+shift+s": () => enregistrerSous(), "ctrl+w": () => fermerOnglet(actif),
-  "ctrl+f": chercher, "ctrl+h": chercher, "ctrl+e": basculerApercu, "ctrl+p": () => palette(), "ctrl+shift+p": () => palette(), "ctrl+b": () => regler({ lateral: !R.lateral }),
+  "ctrl+f": chercher, "ctrl+shift+f": ouvrirFouille, "ctrl+h": chercher, "ctrl+e": basculerApercu, "ctrl+p": () => palette(), "ctrl+shift+p": () => palette(), "ctrl+b": () => regler({ lateral: !R.lateral }),
   "ctrl+tab": () => tourner(1), "ctrl+shift+tab": () => tourner(-1), "ctrl+pagedown": () => tourner(1), "ctrl+pageup": () => tourner(-1),
 };
 function tourner(sens) {

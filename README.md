@@ -15,7 +15,7 @@ Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, f
 - **Dossiers à gauche, fichiers en haut** : seuls les fichiers du dossier choisi sont en onglets.
 - **137 langages** : ceux de Notepad++, plus Apache (`.htaccess`), Nginx, systemd, journaux, Zig, Kotlin, Terraform, Rattle et d'autres.
 - **Aperçu côte à côte** pour Markdown, HTML et SVG, sans exécution de script.
-- **Rechercher et remplacer**, avec expressions régulières.
+- **Rechercher et remplacer** dans un fichier ou dans tout un dossier, avec expressions régulières.
 - **Versions précédentes** : les 20 dernières de chaque fichier sont conservées à l'enregistrement.
 - **Session restaurée**, y compris les modifications non enregistrées.
 - **Encodages respectés** : UTF-8, UTF-16, Windows-1252, fins de ligne LF et CRLF.
@@ -46,6 +46,7 @@ En ligne de commande : `black-lux fichier.conf` ou `black-lux dossier/`.
 | `Ctrl+O`, `Ctrl+Maj+O` | Ouvrir des fichiers, un dossier |
 | `Ctrl+S`, `Ctrl+Maj+S` | Enregistrer, enregistrer sous |
 | `Ctrl+F` | Rechercher et remplacer |
+| `Ctrl+Maj+F` | Rechercher et remplacer dans le dossier |
 | `Ctrl+E` | Aperçu côte à côte |
 | `Ctrl+B` | Afficher ou masquer les dossiers |
 | `Ctrl+:` | Commenter la ligne |
@@ -85,7 +86,8 @@ Les codes `[MOD-NN]` des sources sont expliqués dans [docs/REFERENCES.md](docs/
 - Fichiers de 20 Mo au plus.
 - L'aperçu n'affiche pas encore les images et feuilles de style locales liées.
 - Le texte de l'aperçu ne se sélectionne pas : copiez-le depuis le code.
-- Pas encore de recherche dans tout un dossier ni de vérification des mises à jour.
+- Pas encore de vérification des mises à jour.
+- La recherche dans un dossier ignore les fichiers binaires, les liens symboliques et les dossiers `.git`, `node_modules`, `target`, `vendor` et assimilés.
 
 ## Licence
 

@@ -357,6 +357,26 @@ Contenu à écrire : texte, encodage et fins de ligne, validés dès leur arriv�
 pub struct Ecrit {
 ```
 
+### CMD-11
+
+Recherche dans un dossier autorisé. Une nouvelle recherche interrompt la précédente.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn chercher_dossier(
+```
+
+### CMD-12
+
+Remplace dans les fichiers cochés. Chaque fichier est contrôlé et traité séparément, avec son propre résultat.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn remplacer_dossier(
+```
+
 ## DEF
 
 ### DEF-01
@@ -622,7 +642,7 @@ Extensions binaires, masquées dans les dossiers.
 `src-tauri/src/fichiers.rs`
 
 ```rust
-const BINAIRES: &[&str] = &[
+pub const BINAIRES: &[&str] = &[
 ```
 
 ### FIC-02
@@ -715,6 +735,48 @@ Calcule le flou une seule fois, sur une image réduite, pour ne rien coûter pen
 
 ```js
 export function flou(cle, rayon) {
+```
+
+## FOU
+
+### FOU-01
+
+Ouvre le panneau de recherche dans le dossier, avec la sélection en cours.
+
+`web/app.js`
+
+```js
+let fouilleDossier = null;
+```
+
+### FOU-02
+
+Lance la recherche et résume le résultat.
+
+`web/app.js`
+
+```js
+async function fouiller() {
+```
+
+### FOU-03
+
+Affiche les résultats par fichier. Un clic mène à la ligne.
+
+`web/app.js`
+
+```js
+function dessinerFouille() {
+```
+
+### FOU-04
+
+Remplace dans les fichiers cochés après confirmation. Refuse si un de ces fichiers a des modifications non enregistrées.
+
+`web/app.js`
+
+```js
+async function toutRemplacer() {
 ```
 
 ## GEN
@@ -825,6 +887,78 @@ Compte les résultats, jusqu'à 5000.
 
 ```js
 const compter = () => {
+```
+
+## REC
+
+### REC-01
+
+Recherche demandée par l'interface et résultats renvoyés.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+pub struct Requete {
+```
+
+### REC-02
+
+Compteur qui permet d'abandonner une recherche dépassée.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+pub struct Tours(AtomicU64);
+```
+
+### REC-03
+
+Construit le motif. Le moteur choisi a un temps d'exécution borné : aucun motif ne peut bloquer l'application.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+pub fn motif(&self) -> Resultat<Regex> {
+```
+
+### REC-04
+
+Parcourt le dossier sans suivre les liens symboliques, dans la limite de 2000 résultats.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+pub fn chercher(
+```
+
+### REC-05
+
+Cherche dans un fichier et calcule ligne et colonne, dans l'unité utilisée par l'éditeur.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+fn examiner(
+```
+
+### REC-06
+
+Compose le texte de remplacement d'une expression régulière : `$1` à `$9`, `$&`, `$$`, `\n` et `\t`.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+fn developper(modele: &str, captures: &Captures<'_>, sortie: &mut String) {
+```
+
+### REC-07
+
+Remplace dans un fichier en gardant encodage, fins de ligne et ancienne version. Refuse un fichier modifié depuis la recherche.
+
+`src-tauri/src/recherche.rs`
+
+```rust
+pub fn remplacer(
 ```
 
 ## REG
@@ -973,6 +1107,16 @@ Barre d'état, volets et messages.
 
 ```css
 #etat{grid-column:1/-1;display:flex;align-items:center;gap:2px;padding:0 6px;font-size:13px;color:var(--soft);
+```
+
+### STY-08
+
+Panneau de recherche dans le dossier.
+
+`web/style.css`
+
+```css
+#fouille{flex:0 0 46%;display:flex;flex-direction:column;border-top:1px solid color-mix(in srgb,var(--ink) 26%
 ```
 
 ## THM

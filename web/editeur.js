@@ -116,6 +116,12 @@ export function creer({ parent, surChange, surCurseur, surDefilement }) {
     langage(l) {
       vue.dispatch({ effects: langue.reconfigure(l.charge()) });
     },
+    aller(ligne, colonne, longueur) {
+      const l = vue.state.doc.line(Math.min(ligne, vue.state.doc.lines));
+      const de = Math.min(l.from + colonne, l.to);
+      const a = Math.min(de + longueur, vue.state.doc.length);
+      vue.dispatch({ selection: { anchor: de, head: a }, effects: EditorView.scrollIntoView(de, { y: "center" }) });
+    },
     remplacer(texte) {
       vue.dispatch({ changes: { from: 0, to: vue.state.doc.length, insert: texte }, selection: { anchor: Math.min(vue.state.selection.main.head, texte.length) } });
     },

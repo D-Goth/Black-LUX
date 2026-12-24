@@ -2,6 +2,7 @@ use crate::acces::{Acces, Ouvertures};
 use crate::encodage::{self, Encodage, Fins};
 use crate::erreurs::{Erreur, Resultat};
 use crate::fichiers::{self, Contenu, Document, Ecriture};
+use crate::recherche::{self, Cible, Requete, Tours, Trouvailles};
 use crate::reglages::{Reglages, Session};
 use crate::stockage;
 use crate::versions::{Version, Versions};
@@ -136,6 +137,57 @@ fn recreer(acces: &Acces, chemin: &Path) -> Resultat<PathBuf> {
         return Ok(dunce::canonicalize(parent)?.join(nom));
     }
     Ok(acces.verifier(parent)?.join(nom))
+}
+
+// [CMD-11]
+#[tauri::command]
+pub async fn chercher_dossier(
+    acces: State<'_, Acces>,
+    tours: State<'_, Tours>,
+    chemin: PathBuf,
+    requete: Requete,
+) -> Resultat<Option<Trouvailles>> {
+    let tour = tours.suivant();
+    recherche::chercher(&acces.verifier(&chemin)?, &requete, &|| tours.depasse(tour))
+}
+
+#[derive(Serialize)]
+pub struct Remplacement {
+    chemin: PathBuf,
+    nombre: usize,
+    erreur: Option<String>,
+}
+
+// [CMD-12]
+#[tauri::command]
+pub async fn remplacer_dossier(
+    acces: State<'_, Acces>,
+    versions: State<'_, Versions>,
+    requete: Requete,
+    remplacement: String,
+    cibles: Vec<Cible>,
+) -> Resultat<Vec<Remplacement>> {
+    let motif = requete.motif()?;
+    Ok(cibles
+        .into_iter()
+        .map(|cible| {
+            let fait = acces.verifier(&cible.chemin).and_then(|reel| {
+                recherche::remplacer(
+                    &reel,
+                    &cible.empreinte,
+                    &motif,
+                    requete.regex,
+                    &remplacement,
+                    &versions,
+                )
+            });
+            Remplacement {
+                chemin: cible.chemin,
+                nombre: *fait.as_ref().unwrap_or(&0),
+                erreur: fait.err().map(|e| e.to_string()),
+            }
+        })
+        .collect())
 }
 
 // [CMD-05]

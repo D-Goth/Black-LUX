@@ -32,6 +32,15 @@
 <div id="poignee" role="separator" aria-orientation="vertical" aria-label="Largeur de l'aperçu" tabindex="0" hidden></div>
 <iframe id="vitre" title="Aperçu" sandbox="allow-same-origin" hidden></iframe>
 </div>
+<section id="fouille" hidden aria-label="Rechercher dans le dossier">
+<div class="recherche">
+<input id="fq" placeholder="Rechercher dans le dossier" aria-label="Rechercher dans le dossier" spellcheck="false" autocomplete="off">
+<button id="fcasse" aria-pressed="false" title="Respecter la casse" aria-label="Respecter la casse">Aa</button><button id="fmot" aria-pressed="false" title="Mot entier" aria-label="Mot entier">|ab|</button><button id="fregex" aria-pressed="false" title="Expression régulière" aria-label="Expression régulière">.*</button><button id="fsous" aria-pressed="true">Sous-dossiers</button>
+<input id="fr" placeholder="Remplacer par" aria-label="Remplacer par" spellcheck="false" autocomplete="off"><button id="ftout">Tout remplacer</button><button id="ffermer" title="Fermer la recherche" aria-label="Fermer la recherche">✕</button>
+</div>
+<p id="fbilan" role="status"></p>
+<div id="fliste"></div>
+</section>
 </main>
 <footer id="etat" class="verre"><span id="position"></span><span id="longueur"></span><span class="large"></span><button id="bretour"></button><button id="fins" title="Changer les fins de ligne"></button><button id="encodage" title="Changer l'encodage"></button><button id="langage" title="Changer le langage"></button></footer>
 </div>

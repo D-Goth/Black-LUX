@@ -10,7 +10,7 @@ use std::time::UNIX_EPOCH;
 pub const LIMITE_MO: u64 = 20;
 
 // [FIC-01]
-const BINAIRES: &[&str] = &[
+pub const BINAIRES: &[&str] = &[
     "7z", "a", "avi", "avif", "bin", "bmp", "bz2", "class", "db", "deb", "dll", "doc", "docx",
     "exe", "flac", "gif", "gz", "heic", "ico", "iso", "jar", "jpeg", "jpg", "lib", "m4a", "mkv",
     "mov", "mp3", "mp4", "msi", "o", "odp", "ods", "odt", "ogg", "otf", "pdb", "pdf", "png", "ppt",

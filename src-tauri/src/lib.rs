@@ -3,12 +3,14 @@ mod commandes;
 mod encodage;
 mod erreurs;
 mod fichiers;
+mod recherche;
 mod reglages;
 mod stockage;
 mod versions;
 
 use acces::{Acces, Ouvertures};
 use commandes::{EnAttente, Lieux};
+use recherche::Tours;
 use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
 use tauri::{
@@ -69,6 +71,7 @@ pub fn lancer() -> tauri::Result<()> {
             *attente.0.lock().unwrap_or_else(PoisonError::into_inner) = demandes;
             app.manage(acces);
             app.manage(attente);
+            app.manage(Tours::default());
             app.manage(Versions::new(donnees.join("versions")));
             app.manage(Lieux {
                 reglages: config.join("reglages.json"),
@@ -98,6 +101,8 @@ pub fn lancer() -> tauri::Result<()> {
             commandes::lire_fichier,
             commandes::empreintes,
             commandes::enregistrer,
+            commandes::chercher_dossier,
+            commandes::remplacer_dossier,
             commandes::enregistrer_sous,
             commandes::lister_versions,
             commandes::lire_version,

@@ -17,6 +17,12 @@ pub enum Erreur {
     NonRepresentable(char, &'static str),
     #[error("Ce chemin n'est pas un fichier ordinaire.")]
     PasUnFichier,
+    #[error("Motif invalide ou non pris en charge.")]
+    Motif,
+    #[error("Ce fichier a changé depuis la recherche.")]
+    Change,
+    #[error("Ce fichier mélange plusieurs fins de ligne, il a été laissé tel quel.")]
+    Mixtes,
     #[error("Erreur système : {0}")]
     Systeme(String),
 }
