@@ -1,6 +1,6 @@
 # Journal des versions
 
-## 0.1.0 — en préparation
+## 0.1.0 — 24 décembre 2026
 
 Première version de Black L.U.X.
 
