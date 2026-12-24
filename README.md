@@ -8,13 +8,14 @@ Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, f
 
 ![Fenêtre principale de Black L.U.X.](docs/apercu.png)
 
-> Version 0.1, en développement. Gardez une copie de vos fichiers importants.
+> En développement. Gardez une copie de vos fichiers importants.
 
 ## Fonctions
 
 - **Dossiers à gauche, fichiers en haut** : seuls les fichiers du dossier choisi sont en onglets. L'arborescence peut aussi montrer les fichiers (menu **Affichage**).
 - **Vos propres dossiers** : créez des dossiers dans Black L.U.X. pour regrouper des fichiers de n'importe où, sans rien déplacer sur le disque.
 - **Couleurs** : un clic droit sur un dossier lui donne une couleur.
+- **Actualisation automatique** : un fichier ajouté ou supprimé dans un dossier ouvert apparaît ou disparaît tout seul.
 - **137 langages** : ceux de Notepad++, plus Apache (`.htaccess`), Nginx, systemd, journaux, Zig, Kotlin, Terraform, Rattle et d'autres.
 - **Aperçu côte à côte** pour Markdown, HTML et SVG, sans exécution de script.
 - **Rechercher et remplacer** dans un fichier ou dans tout un dossier, avec expressions régulières.
