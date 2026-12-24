@@ -46,11 +46,11 @@ jobs:
           KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           if [ -z "$KEY" ]; then
-            echo "Ajoutez TAURI_SIGNING_PRIVATE_KEY et TAURI_SIGNING_PRIVATE_KEY_PASSWORD dans les secrets du dépôt (voir docs/PUBLICATION.md)."
+            echo "Ajoutez TAURI_SIGNING_PRIVATE_KEY et TAURI_SIGNING_PRIVATE_KEY_PASSWORD dans les secrets du dépôt."
             exit 1
           fi
           if [ -z "$(jq -r .plugins.updater.pubkey src-tauri/tauri.conf.json)" ]; then
-            echo "La clé publique manque dans src-tauri/tauri.conf.json (voir docs/PUBLICATION.md)."
+            echo "La clé publique manque dans src-tauri/tauri.conf.json."
             exit 1
           fi
       - name: Notes de version (CHANGELOG.md)
