@@ -26,6 +26,6 @@ Le script lit la version de `main`, demande confirmation, puis pose le tag. GitH
 
 ## Côté utilisateur
 
-- La recherche de version se fait au démarrage. Elle se désactive dans **Apparence et réglages**.
+- La recherche de version se fait au démarrage. Elle se désactive dans **Options**.
 - **Installer et redémarrer** garde la session, télécharge, vérifie la signature, installe et relance. Sous Linux, le mot de passe administrateur est demandé, car le paquet `.deb` s'installe pour tout le système.
 - Une copie compilée depuis les sources signale la nouvelle version sans l'installer.

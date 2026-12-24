@@ -5,11 +5,11 @@ Ces thèmes ne sont pas inclus dans l'application, pour la garder légère. Chac
 ## Installer un thème
 
 1. Ouvrez le fichier `.luxtheme` de votre choix sur cette page, puis cliquez sur **Download raw file**.
-2. Dans Black L.U.X., ouvrez **Apparence et réglages › Importer…** et choisissez le fichier.
+2. Dans Black L.U.X., ouvrez **Options › Importer…** et choisissez le fichier.
 
 ## Partager le vôtre
 
-1. Dans l'application : **Apparence et réglages › Créer un thème…**, puis **Exporter…**.
+1. Dans l'application : **Options › Créer un thème…**, puis **Exporter…**.
 2. Proposez le fichier dans ce dossier par une pull request. Son nom doit rester celui donné par l'application.
 
 Chaque proposition est contrôlée automatiquement. Un thème ne contient que des couleurs, des styles et un nom de police : il ne peut rien exécuter. Il est publié sous la licence du projet, la [GPL-3.0](../LICENSE).

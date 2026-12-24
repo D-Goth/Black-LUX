@@ -88,6 +88,7 @@ pub fn lancer() -> tauri::Result<()> {
                 .inner_size(1180.0, 760.0)
                 .min_inner_size(420.0, 320.0)
                 .decorations(false)
+                .enable_clipboard_access()
                 .on_navigation(navigation_permise)
                 .build()?;
             Ok(())
@@ -121,6 +122,7 @@ pub fn lancer() -> tauri::Result<()> {
             commandes::supprimer_theme,
             commandes::importer_themes,
             commandes::exporter_theme,
+            commandes::imprimer,
             maj::verifier_maj,
             maj::installer_maj,
             maj::ouvrir_lien,

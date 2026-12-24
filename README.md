@@ -53,11 +53,16 @@ En ligne de commande : `black-lux fichier.conf` ou `black-lux dossier/`.
 | `Ctrl+:` | Commenter la ligne |
 | `Ctrl+Maj+D` | Dupliquer la ligne |
 | `F9` | Trier les lignes |
+| `Ctrl+Maj+I` | Imprimer |
+| `Ctrl+,` | Options |
+| `Ctrl++`, `Ctrl+-` | Taille du texte |
+| `F10` | Menus au clavier |
+| `F11` | Plein écran |
 | `Ctrl+Tab` | Onglet suivant |
 
 ## Confidentialité et sécurité
 
-- Aucun traqueur, aucune télémétrie. La seule connexion est la recherche de mises à jour sur GitHub au démarrage, sans donnée personnelle ajoutée. Elle se désactive dans **Apparence et réglages**.
+- Aucun traqueur, aucune télémétrie. La seule connexion est la recherche de mises à jour sur GitHub au démarrage, sans donnée personnelle ajoutée. Elle se désactive dans **Options**.
 - Une mise à jour ne s'installe qu'à votre demande, et seulement si sa signature est valide. Vos réglages ne sont jamais modifiés.
 - L'application ne lit et n'écrit que dans les fichiers et dossiers que vous avez ouverts.
 - Les images distantes d'un aperçu ne sont pas chargées.

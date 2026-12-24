@@ -439,6 +439,16 @@ Importe et exporte des fichiers `.luxtheme` choisis dans une boîte de dialogue.
 pub async fn importer_themes(
 ```
 
+### CMD-15
+
+Ouvre la boîte d'impression du système.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub fn imprimer(fenetre: tauri::WebviewWindow) -> Resultat<()> {
+```
+
 ## DEF
 
 ### DEF-01
@@ -542,7 +552,7 @@ Couleurs de la coloration syntaxique, liées au thème par des variables CSS.
 `web/editeur.js`
 
 ```js
-const teintes = HighlightStyle.define([
+export const teintes = HighlightStyle.define([
 ```
 
 ### EDT-02
@@ -873,6 +883,38 @@ Découpe une ligne en éléments colorés. Avance toujours d'au moins un caract�
 token(flux, etat) {
 ```
 
+## IMP
+
+### IMP-01
+
+Recopie un Markdown mis en page en ne gardant que les balises et attributs sûrs, avant impression.
+
+`web/impression.js`
+
+```js
+export function assainir(html) {
+```
+
+### IMP-02
+
+Prépare le code à imprimer : fichier entier, coloré et numéroté.
+
+`web/impression.js`
+
+```js
+export function feuilleCode(etat) {
+```
+
+### IMP-03
+
+Imprime le fichier actif sur fond blanc, avec les couleurs d'un thème clair.
+
+`web/app.js`
+
+```js
+const LIGNES_IMPRIMABLES = 20000;
+```
+
 ## LNG
 
 ### LNG-01
@@ -965,6 +1007,38 @@ Ouvre dans le navigateur une page du dépôt, et aucune autre adresse.
 
 ```rust
 pub async fn ouvrir_lien(adresse: String) -> Resultat<()> {
+```
+
+## MEN
+
+### MEN-01
+
+Contenu des menus. Une action impossible apparaît grisée.
+
+`web/app.js`
+
+```js
+const pleinEcran = async () => fenetre.setFullscreen(!(await fenetre.isFullscreen()));
+```
+
+### MEN-02
+
+Ouvre et ferme les menus déroulants.
+
+`web/app.js`
+
+```js
+let menuOuvert = null;
+```
+
+### MEN-03
+
+Navigation dans les menus au clavier, à partir de F10.
+
+`web/app.js`
+
+```js
+addEventListener("keydown", (e) => {
 ```
 
 ## MSG
@@ -1273,6 +1347,26 @@ Atelier de thème.
 
 ```css
 #tchoix{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+```
+
+### STY-10
+
+Menus.
+
+`web/style.css`
+
+```css
+#menus{display:flex;margin-right:6px}
+```
+
+### STY-11
+
+Mise en page pour l'impression.
+
+`web/style.css`
+
+```css
+#papier{display:none}
 ```
 
 ## THE

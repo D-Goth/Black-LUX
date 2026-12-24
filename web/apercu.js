@@ -3,6 +3,8 @@ import { couleurs, themeDe } from "./themes.js";
 
 const marked = new Marked({ gfm: true, async: false });
 
+export const enHtml = (texte) => marked.parse(texte);
+
 // [APE-01]
 export const genre = (nom, langage) => (langage === "Markdown" ? "md" : langage === "HTML" ? "html" : /\.svg$/i.test(nom) ? "svg" : null);
 

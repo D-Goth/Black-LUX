@@ -340,3 +340,9 @@ pub async fn exporter_theme(
     themes.exporter(&id, &cible)?;
     Ok(true)
 }
+
+// [CMD-15]
+#[tauri::command]
+pub fn imprimer(fenetre: tauri::WebviewWindow) -> Resultat<()> {
+    Ok(fenetre.print()?)
+}

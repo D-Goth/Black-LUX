@@ -51,6 +51,18 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .fen.rouge:hover{background:#d63344;color:#fff}
 .trait{width:1px;height:20px;background:var(--line);margin:0 6px}
 
+/* [STY-10] */
+#menus{display:flex;margin-right:6px}
+#menus button{padding:0 9px}
+#menus button[aria-expanded=true]{background:var(--hov)}
+#deroulant{padding:6px;min-width:260px;max-height:calc(100% - 80px);overflow:auto;--op:92%}
+#deroulant button{display:flex;justify-content:space-between;gap:28px;width:100%;text-align:left;padding:7px 10px}
+#deroulant button:focus-visible{outline:0;background:color-mix(in srgb,var(--acc) 26%,transparent)}
+#deroulant button:disabled{opacity:.4;cursor:default;background:none}
+#deroulant small{color:var(--soft);font-size:13px;white-space:nowrap}
+#deroulant hr{border:0;border-top:1px solid var(--line);margin:5px 8px}
+@media(max-width:1000px){#bouvrir,#benregistrer{display:none!important}}
+
 /* [STY-04] */
 #cote{padding:12px 8px;display:flex;flex-direction:column;gap:8px}
 #cote h2{font-size:13px;font-weight:500;color:var(--soft);margin:0 8px}
@@ -194,3 +206,24 @@ dialog div{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 dialog button{border:1px solid var(--line);height:38px}
 @media(max-width:700px){#app{grid-template-columns:180px minmax(0,1fr)}#bpalette{width:auto}#bpalette span,#longueur{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* [STY-11] */
+#papier{display:none}
+@media print{
+@page{margin:15mm}
+html,body{height:auto;overflow:visible;background:#fff}
+body>*{display:none!important}
+#papier{display:block!important;color-scheme:light;color:#1a1a1a;font:11pt/1.5 Figtree,"Segoe UI",sans-serif;overflow-wrap:anywhere;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#papier header{font-size:9pt;color:#555;border-bottom:1px solid #bbb;padding-bottom:4px;margin-bottom:10px}
+#papier ol.code{margin:0;padding-left:3.2em;font:9pt/1.45 var(--police);font-variant-ligatures:none}
+#papier ol.code li{white-space:pre-wrap;padding-left:.4em}
+#papier ol.code li:empty::after{content:" "}
+#papier ol.code li::marker{color:#777;font-size:8pt}
+#papier pre{white-space:pre-wrap;background:#f1f1f1;padding:8px 10px;break-inside:avoid}
+#papier code{font:9pt var(--police)}
+#papier table{border-collapse:collapse}
+#papier th,#papier td{border:1px solid #aaa;padding:4px 9px;text-align:left}
+#papier blockquote{margin:1em 0;padding-left:12px;border-left:3px solid #bbb}
+#papier h1,#papier h2,#papier h3{break-after:avoid}
+#papier img{max-width:100%}
+}
