@@ -263,6 +263,16 @@ Menu d'un dossier et choix de sa couleur. Rien ne change sur le disque.
 const NUANCES = ["#ff5c67", "#f2a65e", "#e8c93f", "#5bb974", "#4fc0cf", "#5aa7f0", "#9a7bf0", "#e07ac0"];
 ```
 
+### ARB-05
+
+Relit les dossiers visibles toutes les quatre secondes et au retour dans la fenêtre. Un nouveau fichier reçoit un onglet sans prendre la main ; un fichier modifié ici garde le sien même s'il disparaît du disque.
+
+`web/app.js`
+
+```js
+let rafraichit = false;
+```
+
 ## ASC
 
 ### ASC-01

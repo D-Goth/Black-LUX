@@ -128,6 +128,13 @@ for _ in range(5):
     pyautogui.hotkey("ctrl", "tab")
     time.sleep(0.8)
 verifier({"a.conf", "b.txt", "sans-titre-1.txt", "sans-titre-2.txt"} <= vus, f"onglets retrouvés {sorted(vus)}")
+(dossier / "ajoute.md").write_text("# neuf\n")
+time.sleep(6)
+for _ in range(6):
+    vus.add(titre(h).split(" · ")[0])
+    pyautogui.hotkey("ctrl", "tab")
+    time.sleep(0.8)
+verifier("ajoute.md" in vus, "un fichier ajouté au dossier apparaît sans relancer")
 subprocess.run([str(EXE), str(dossier / "b.txt")], timeout=20)
 time.sleep(2)
 verifier(titre(h).startswith("b.txt"), "un second lancement ouvre le fichier dans la même fenêtre")

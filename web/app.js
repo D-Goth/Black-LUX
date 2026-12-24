@@ -204,10 +204,13 @@ async function charger(n) {
   if (n.classeur) return true;
   const c = await appeler("lister_dossier", { chemin: n.chemin });
   if (!c) return false;
+  appliquer(n, c);
+  return true;
+}
+function appliquer(n, c) {
   const anciens = new Map((n.dossiers ?? []).map((x) => [x.chemin, x]));
   n.dossiers = c.dossiers.map((x) => anciens.get(x.chemin) ?? noeud(x.chemin, x.nom));
   n.fichiers = c.fichiers;
-  return true;
 }
 async function choisir(n) {
   const tour = ++demande;
@@ -568,6 +571,34 @@ async function deplier(chemins) {
     }
   };
   await visiter([...racines, ...virtuels]);
+}
+
+// [ARB-05]
+let rafraichit = false;
+const empreinteListe = (c) => [...c.dossiers, ...c.fichiers].map((x) => x.chemin).join("\n");
+async function rafraichir() {
+  if (rafraichit || !pret) return;
+  rafraichit = true;
+  let change = false;
+  try {
+    for (const n of [...parcourir()].filter((x) => !x.classeur && x.fichiers && (x.deplie || x.chemin === courant)).slice(0, 60)) {
+      const c = await invoke("lister_dossier", { chemin: n.chemin }).catch(() => null);
+      if (!c || empreinteListe(c) === empreinteListe(n)) continue;
+      const connus = new Set(n.fichiers.map((f) => f.chemin));
+      const presents = new Set(c.fichiers.map((f) => f.chemin));
+      appliquer(n, c);
+      change = true;
+      if (n.chemin !== courant) continue;
+      for (const f of c.fichiers) if (!connus.has(f.chemin) && !parChemin.has(f.chemin) && onglets(n.chemin).length < PLAFOND_ONGLETS) montrerOnglet(creerDoc({ chemin: f.chemin, nom: f.nom, groupe: n.chemin }));
+      for (const i of [...onglets(n.chemin)]) {
+        const d = docs.get(i);
+        if (d.chemin && !presents.has(d.chemin) && connus.has(d.chemin) && !d.etat && d.brouillon == null) detruire(d);
+      }
+    }
+  } finally {
+    rafraichit = false;
+  }
+  if (change) peindre();
 }
 
 // [ARB-04]
@@ -1503,6 +1534,8 @@ addEventListener("contextmenu", (e) => {
   if (!e.target.closest("#code, input")) e.preventDefault();
 });
 addEventListener("focus", surveiller);
+addEventListener("focus", rafraichir);
+setInterval(() => !document.hidden && rafraichir(), 4000);
 
 // [CLV-04]
 addEventListener("blur", () => setTimeout(() => {
