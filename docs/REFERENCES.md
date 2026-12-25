@@ -423,6 +423,16 @@ Rend le clavier à l'éditeur après un clic dans l'aperçu.
 addEventListener("blur", () => setTimeout(() => {
 ```
 
+### CLV-05
+
+Sous Linux, WebKit colle dans l'éditeur après tout clic du bouton du milieu, même sur un onglet. Ce collage est bloqué si le clic a eu lieu hors d'une zone de texte. Dans le texte, il reste actif. Un clic du milieu sur la barre d'onglets laisse le curseur dans l'éditeur.
+
+`web/app.js`
+
+```js
+let moletteHorsTexte = false;
+```
+
 ## CMD
 
 ### CMD-01

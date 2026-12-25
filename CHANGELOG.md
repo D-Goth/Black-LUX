@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.4.1 — 25 décembre 2026
+
+- Sous Linux, fermer un onglet avec le bouton du milieu de la souris ne colle plus le presse-papiers dans le fichier affiché.
+
 ## 0.4.0 — 24 décembre 2026
 
 - Interface en français et en anglais. La langue du système est choisie au démarrage, et se change dans **Options** sans relancer.
