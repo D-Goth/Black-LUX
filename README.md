@@ -21,6 +21,9 @@ Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, f
 - **Rechercher et remplacer** dans un fichier ou dans tout un dossier, avec expressions régulières.
 - **Versions précédentes** : les 20 dernières de chaque fichier sont conservées à l'enregistrement.
 - **Session restaurée** : onglets, fichiers non enregistrés, taille et position de la fenêtre. Un onglet fermé par erreur se rouvre avec `Ctrl+Maj+T`.
+- **Discrétion** : une option évite de retenir les fichiers et dossiers ouverts.
+- **Espaces et tabulations visibles**, en option.
+- **Gestionnaire de fichiers** : un clic droit y ouvre un dossier, ou celui d'un fichier.
 - **Association de fichiers** : proposé dans « Ouvrir avec » pour les types pris en charge, et choix de l'application par défaut depuis **Options**.
 - **Encodages respectés** : UTF-8, UTF-16, Windows-1252, fins de ligne LF et CRLF.
 - **Thèmes personnalisables** : couleurs, gras, italique et police du code, à partager dans un fichier `.luxtheme`. D'autres thèmes sont dans le dossier [themes](themes).

@@ -248,13 +248,41 @@ pub async fn lire_version(
 
 // [CMD-07]
 #[tauri::command]
-pub async fn garder_reglages(lieux: State<'_, Lieux>, reglages: Reglages) -> Resultat<()> {
+pub async fn garder_reglages(
+    lieux: State<'_, Lieux>,
+    acces: State<'_, Acces>,
+    reglages: Reglages,
+) -> Resultat<()> {
+    acces.retenir(reglages.recents)?;
     stockage::ecrire_json(&lieux.reglages, &reglages.borner())
 }
 
 #[tauri::command]
-pub async fn garder_session(lieux: State<'_, Lieux>, session: Session) -> Resultat<()> {
+pub async fn garder_session(
+    lieux: State<'_, Lieux>,
+    acces: State<'_, Acces>,
+    session: Session,
+) -> Resultat<()> {
+    let brouillons = session
+        .onglets
+        .iter()
+        .filter(|o| o.brouillon.is_some())
+        .filter_map(|o| o.chemin.as_ref().map(PathBuf::from))
+        .collect();
+    acces.brouillons(brouillons)?;
     stockage::ecrire_json(&lieux.session, &session)
+}
+
+// [CMD-18]
+#[tauri::command]
+pub async fn montrer_dossier(acces: State<'_, Acces>, chemin: PathBuf) -> Resultat<()> {
+    let reel = acces.verifier(&chemin)?;
+    let dossier = if reel.is_dir() {
+        reel.as_path()
+    } else {
+        reel.parent().ok_or(Erreur::Introuvable)?
+    };
+    Ok(open::that_detached(dossier.join(""))?)
 }
 
 // [CMD-08]

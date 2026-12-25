@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 0.5.0 — 25 décembre 2026
+
+- Espaces et tabulations visibles dans le code, en option.
+- Option pour ne pas retenir les fichiers et dossiers ouverts. Les modifications non enregistrées restent gardées.
+- Un clic droit ouvre un dossier, ou celui d'un fichier, dans le gestionnaire de fichiers du système.
+
 ## 0.4.1 — 25 décembre 2026
 
 - Sous Linux, fermer un onglet avec le bouton du milieu de la souris ne colle plus le presse-papiers dans le fichier affiché.
