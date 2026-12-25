@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "nom": "Monokai",
+  "auteur": "Black-Lab",
+  "mode": "sombre",
+  "police": "",
+  "interface": {
+    "fond": "#272822",
+    "texte": "#f8f8f2",
+    "discret": "#b5b19c",
+    "accent": "#f92672",
+    "selection": "#49483e"
+  },
+  "syntaxe": {
+    "commentaire": {
+      "couleur": "#959078",
+      "gras": false,
+      "italique": true
+    },
+    "motCle": {
+      "couleur": "#f92672",
+      "gras": false,
+      "italique": false
+    },
+    "chaine": {
+      "couleur": "#e6db74",
+      "gras": false,
+      "italique": false
+    },
+    "nombre": {
+      "couleur": "#ae81ff",
+      "gras": false,
+      "italique": false
+    },
+    "definition": {
+      "couleur": "#a6e22e",
+      "gras": false,
+      "italique": false
+    },
+    "attribut": {
+      "couleur": "#66d9ef",
+      "gras": false,
+      "italique": false
+    }
+  }
+}
