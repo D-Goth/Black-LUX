@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.6.0 — 25 décembre 2026
+
+- Couleur de sélection séparée de la couleur d'accent, dans **Options** et dans les thèmes. Sans choix, elle suit l'accent comme avant.
+
 ## 0.5.0 — 25 décembre 2026
 
 - Espaces et tabulations visibles dans le code, en option.

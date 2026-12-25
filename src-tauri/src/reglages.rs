@@ -14,6 +14,7 @@ pub struct Reglages {
     pub teinte_code: u8,
     pub flou: u8,
     pub accent: Option<String>,
+    pub selection: Option<String>,
     pub taille: u8,
     pub retour: bool,
     pub numeros: bool,
@@ -57,6 +58,7 @@ impl Default for Reglages {
             teinte_code: 76,
             flou: 9,
             accent: None,
+            selection: None,
             taille: 15,
             retour: false,
             numeros: true,
@@ -95,6 +97,7 @@ impl Reglages {
         self.taille = self.taille.clamp(10, 28);
         self.partage = self.partage.clamp(20, 80);
         self.accent = self.accent.filter(|a| couleur_valide(a));
+        self.selection = self.selection.filter(|a| couleur_valide(a));
         self.langue = self
             .langue
             .filter(|l| l.len() == 2 && l.bytes().all(|o| o.is_ascii_lowercase()));

@@ -3,7 +3,7 @@ import { copyLineDown, creer, redo, selectAll, texteDe, toggleComment, trier, un
 import { LANGAGES, deviner, parNom } from "./langages.js";
 import { apercu, enHtml, genre } from "./apercu.js";
 import { assainir, feuilleCode } from "./impression.js";
-import { INTERFACE, PREFIXE, SYNTAXE, contraste, couleurs, essayer, estPerso, ranger as rangerThemes, themeDe, tousLesThemes } from "./themes.js";
+import { INTERFACE, PREFIXE, SYNTAXE, contraste, couleurs, essayer, estPerso, ranger as rangerThemes, themeDe, tousLesThemes, selectionDe } from "./themes.js";
 import { LANGUES, T, choisirLangue, locale, touche, traduireErreur, traduirePage } from "./langue.js";
 import { FONDS, aPerso, exporter, flou, importer, net, vignette } from "./fonds.js";
 
@@ -857,6 +857,7 @@ function apparence() {
   $("oflou").value = R.flou || T("aucun");
   $("otaille").value = `${R.taille} px`;
   $("accent").value = couleurs(R)["--acc"];
+  $("selection").value = selectionDe(R);
   for (const k of ["verre", "retour", "numeros", "espaces", "recents", "majAuto", "arbreFichiers"]) $(k).checked = R[k];
   $("bretour").textContent = T(R.retour ? "Retour auto" : "Lignes longues");
   $("themes").replaceChildren(
@@ -867,7 +868,7 @@ function apparence() {
       const s = el("b", { textContent: '"a"' });
       s.style.color = t.syntaxe.chaine.couleur;
       a.append(s);
-      const b = el("button", { onclick: () => regler({ theme: k, accent: null }) }, a, el("span", { textContent: nomTheme(k, t) }));
+      const b = el("button", { onclick: () => regler({ theme: k, accent: null, selection: null }) }, a, el("span", { textContent: nomTheme(k, t) }));
       b.setAttribute("aria-pressed", k === R.theme);
       return b;
     }),
@@ -1094,7 +1095,7 @@ async function chargerThemes() {
 }
 async function adopter(id) {
   await chargerThemes();
-  regler({ theme: PREFIXE + id, accent: null });
+  regler({ theme: PREFIXE + id, accent: null, selection: null });
 }
 async function importerThemes() {
   const ids = await appeler("importer_themes");
@@ -1107,7 +1108,7 @@ async function supprimerTheme() {
   const choix = await demander(T("Supprimer le thème « {nom} » ?", { nom: themeDe(R).nom }), [["annuler", "Annuler"], ["oui", "Supprimer"]], true);
   if (choix !== "oui") return;
   if ((await appeler("supprimer_theme", { id: idTheme() })) === undefined) return;
-  regler({ theme: "nuit", accent: null });
+  regler({ theme: "nuit", accent: null, selection: null });
   await chargerThemes();
   apparence();
 }
@@ -1127,13 +1128,14 @@ function ouvrirAtelier(id) {
   const base = structuredClone(themeDe(R));
   const theme = { format: 1, nom: id ? base.nom : T("{nom} (copie)", { nom: nomTheme(R.theme, base) }), auteur: id ? base.auteur : "", mode: base.mode, police: base.police, interface: base.interface, syntaxe: base.syntaxe };
   if (!id && R.accent) theme.interface.accent = R.accent;
+  if (!id && R.selection) theme.interface.selection = R.selection;
   atelier = { id, theme };
   $("anom").value = theme.nom;
   $("aauteur").value = theme.auteur;
   $("aclair").checked = theme.mode === "clair";
   $("apolice").value = theme.police;
   const pastille = (cible, cle, nom) => {
-    const i = el("input", { type: "color", value: cible[cle], oninput: () => ((cible[cle] = i.value), essai()) });
+    const i = el("input", { type: "color", id: cible === theme.interface ? `nuance-${cle}` : "", value: cible[cle] ?? selectionDe(R), oninput: () => ((cible[cle] = i.value), essai()) });
     i.setAttribute("aria-label", nom);
     return i;
   };
@@ -1168,6 +1170,8 @@ function essai() {
   rendu();
   const { fond } = theme.interface;
   const juger = (cle, couleur) => ($(`avis-${cle}`).textContent = contraste(couleur, fond) < 3 ? T("peu lisible") : "");
+  if (!theme.interface.selection) $("nuance-selection").value = selectionDe(R);
+  $("avis-selection").textContent = contraste(theme.interface.texte, selectionDe(R)) < 3 ? T("peu lisible") : "";
   for (const cle of ["texte", "discret", "accent"]) juger(cle, theme.interface[cle]);
   for (const [cle] of SYNTAXE) juger(cle, theme.syntaxe[cle].couleur);
   $("aavis").textContent = T(policePresente(theme.police) ? "La police n'est pas incluse dans le fichier partagé, seulement son nom." : "Cette police n'est pas installée ici : JetBrains Mono la remplace.");
@@ -1263,7 +1267,7 @@ function commandes() {
     ["Options, apparence et thèmes…", "Ctrl+,", ouvrirOptions],
     ["Créer un thème…", "", () => ouvrirAtelier(null)],
     ["Importer des thèmes…", "", importerThemes],
-    ...tousLesThemes().map(([k, t]) => [T("Thème : {nom}", { nom: nomTheme(k, t) }), "", () => regler({ theme: k, accent: null })]),
+    ...tousLesThemes().map(([k, t]) => [T("Thème : {nom}", { nom: nomTheme(k, t) }), "", () => regler({ theme: k, accent: null, selection: null })]),
     ...Object.entries(FONDS).map(([k, f]) => [T("Fond d'écran : {nom}", { nom: T(f[0]) }), "", () => regler({ fond: k, verre: true })]),
   ];
   return [...fichiers, ...autres, ...actions.map(([nom, t, action]) => [T(nom), touche(t), action])];
@@ -1531,6 +1535,7 @@ for (const [id, action] of Object.entries(clic)) $(id).onclick = action;
 for (const k of ["teinte", "teinteCode", "taille"]) $(k).oninput = () => regler({ [k]: +$(k).value });
 $("flou").onchange = () => regler({ flou: +$("flou").value });
 $("accent").onchange = () => regler({ accent: $("accent").value });
+$("selection").onchange = () => regler({ selection: $("selection").value });
 $("recents").onchange = () => {
   regler({ recents: $("recents").checked });
   garderMaintenant();
@@ -1638,7 +1643,7 @@ async function demarrer() {
   await Promise.race([Promise.allSettled(polices), new Promise((ok) => setTimeout(ok, 250))]);
   const depart = await invoke("demarrer");
   R = depart.reglages;
-  defauts = { theme: "nuit", fond: "cretes", verre: true, teinte: 58, teinteCode: 76, flou: 9, accent: null, taille: 15, retour: false, numeros: true, espaces: false };
+  defauts = { theme: "nuit", fond: "cretes", verre: true, teinte: 58, teinteCode: 76, flou: 9, accent: null, selection: null, taille: 15, retour: false, numeros: true, espaces: false };
   const image = await appeler("lire_fond");
   if (image?.byteLength) await importer(image).catch(() => {});
   if (R.fond === "perso" && !aPerso()) R.fond = "cretes";

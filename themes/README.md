@@ -24,7 +24,7 @@ Un fichier JSON de 64 Ko au plus :
 | `nom`, `auteur` | 60 caractères au plus, auteur facultatif |
 | `mode` | `sombre` ou `clair` |
 | `police` | nom d'une police installée, ou vide pour JetBrains Mono |
-| `interface` | `fond`, `texte`, `discret`, `accent` |
+| `interface` | `fond`, `texte`, `discret`, `accent`, et `selection` si elle ne doit pas suivre l'accent |
 | `syntaxe` | `commentaire`, `motCle`, `chaine`, `nombre`, `definition`, `attribut` |
 
 Les couleurs s'écrivent `#rrggbb`. Chaque élément de `syntaxe` a une `couleur`, et peut être en `gras` ou en `italique`.

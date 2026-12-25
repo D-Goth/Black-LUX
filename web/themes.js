@@ -13,7 +13,7 @@ export const THEMES = {
   jour: interne("Plein jour", "clair", ["#fbf8f4", "#231d1c", "#5e5452", "#b8273a", "#706663", "#a81f35", "#3d6b21", "#8f4a00", "#1d4f91", "#6d3a86"]),
 };
 
-export const INTERFACE = [["fond", "Fond"], ["texte", "Texte"], ["discret", "Texte discret"], ["accent", "Accent"]];
+export const INTERFACE = [["fond", "Fond"], ["texte", "Texte"], ["discret", "Texte discret"], ["accent", "Accent"], ["selection", "Sélection"]];
 export const SYNTAXE = [["commentaire", "Commentaires"], ["motCle", "Mots-clés, balises"], ["chaine", "Chaînes de texte"], ["nombre", "Nombres, constantes"], ["definition", "Fonctions, types, titres"], ["attribut", "Attributs, propriétés"]];
 
 // [THM-02]
@@ -40,12 +40,21 @@ export const contraste = (a, b) => {
   return (x + 0.05) / (y + 0.05);
 };
 
+// [THM-05]
+const melanger = (a, b, part) => `#${composantes(a).map((x, i) => Math.round(x * part + composantes(b)[i] * (1 - part)).toString(16).padStart(2, "0")).join("")}`;
+export const selectionDe = (r) => {
+  const { fond, accent, selection } = themeDe(r).interface;
+  return (!essai && r.selection) || selection || melanger((!essai && r.accent) || accent, fond, 0.32);
+};
+
 // [THM-04]
 export const pile = (police) => `${police ? `"${police}",` : ""}"JetBrains Mono",Consolas,monospace`;
 export const couleurs = (r) => {
   const t = themeDe(r);
   const accent = (!essai && r.accent) || t.interface.accent;
+  const selection = (!essai && r.selection) || t.interface.selection;
   const v = {
+    "--sel": selection || `color-mix(in srgb,${accent} 32%,transparent)`, "--choix": selection || `color-mix(in srgb,${accent} 24%,transparent)`,
     "--tint": t.interface.fond, "--ink": t.interface.texte, "--soft": t.interface.discret, "--acc": accent,
     "--on": contraste(accent, "#111111") > contraste(accent, "#ffffff") ? "#111111" : "#ffffff",
     "--police": pile(t.police),
