@@ -1498,6 +1498,19 @@ addEventListener("keydown", (e) => {
   }
 }, true);
 
+// [CLV-05]
+let moletteHorsTexte = false;
+addEventListener("mousedown", (e) => {
+  moletteHorsTexte = e.button === 1 && !e.target.closest(".cm-content, input, textarea");
+  if (e.button === 1 && e.target.closest("#onglets")) e.preventDefault();
+}, true);
+addEventListener("keydown", () => (moletteHorsTexte = false), true);
+addEventListener("paste", (e) => {
+  if (!moletteHorsTexte) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
+
 // [CLV-02]
 const clic = {
   bdossiers: () => regler({ lateral: !R.lateral }), bouvrir: ouvrirFichiers, benregistrer: () => enregistrer(), bapercu: basculerApercu, bpalette: () => palette(),
