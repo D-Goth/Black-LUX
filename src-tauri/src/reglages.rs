@@ -29,6 +29,11 @@ pub struct Reglages {
     pub langue: Option<String>,
     pub recents: bool,
     pub espaces: bool,
+    pub completion: bool,
+    pub fautes: bool,
+    pub fils: String,
+    pub fils_chaine: bool,
+    pub fils_tous: bool,
 }
 
 // [REG-03]
@@ -73,6 +78,11 @@ impl Default for Reglages {
             langue: None,
             recents: true,
             espaces: false,
+            completion: true,
+            fautes: true,
+            fils: "marge".into(),
+            fils_chaine: false,
+            fils_tous: false,
         }
     }
 }
@@ -90,6 +100,9 @@ impl Reglages {
         }
         if !["cretes", "aurore", "labo", "dunes", "perso"].contains(&self.fond.as_str()) {
             self.fond = defaut.fond;
+        }
+        if !["non", "marge", "code"].contains(&self.fils.as_str()) {
+            self.fils = defaut.fils;
         }
         self.teinte = self.teinte.clamp(35, 95);
         self.teinte_code = self.teinte_code.clamp(50, 100);

@@ -10,6 +10,19 @@ Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, f
 
 > En développement. Gardez une copie de vos fichiers importants.
 
+## Voir ce qu'une fonction touche
+
+Placez le curseur sur le nom d'une fonction : des fils de couleur la relient à chacune de ses utilisations dans le fichier.
+
+![Fils entre fonctions sur un fichier replié](docs/fils.png)
+
+- **Deux tracés** : dans la marge, ou à travers le code.
+- **Impact direct ou en chaîne** : ce qui utilise la fonction, puis ce qui utilise ces fonctions à leur tour. La barre du bas en donne la liste.
+- **Une couleur par fonction**, différente pour chacune dans le fichier.
+- **Repli assorti** : « Garder seulement ce qui est lié à la fonction » replie tout le reste.
+
+Les fils existent pour JavaScript, TypeScript, PHP, Python, Rust, Java, C++ et Go. Ils se limitent au fichier ouvert et n'apparaissent que si le lien est certain : un nom ambigu n'est pas relié.
+
 ## Fonctions
 
 - **Dossiers à gauche, fichiers en haut** : seuls les fichiers du dossier choisi sont en onglets. L'arborescence peut aussi montrer les fichiers (menu **Affichage**).
@@ -17,6 +30,9 @@ Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, f
 - **Couleurs** : un clic droit sur un dossier lui donne une couleur.
 - **Actualisation automatique** : un fichier ajouté ou supprimé dans un dossier ouvert apparaît ou disparaît tout seul.
 - **137 langages** : ceux de Notepad++, plus Apache (`.htaccess`), Nginx, systemd, journaux, Zig, Kotlin, Terraform, Rattle et d'autres.
+- **Complétion** : mots du langage, du fichier et des fichiers ouverts du même langage.
+- **Erreurs de syntaxe** soulignées pour JavaScript, JSON, CSS, HTML, XML, YAML, Python, PHP et Rust.
+- **Repli du code** : un bloc, tout le fichier, ou ce qui n'est pas lié à une fonction.
 - **Aperçu côte à côte** pour Markdown, HTML et SVG, sans exécution de script.
 - **Rechercher et remplacer** dans un fichier ou dans tout un dossier, avec expressions régulières.
 - **Versions précédentes** : les 20 dernières de chaque fichier sont conservées à l'enregistrement.
@@ -26,7 +42,7 @@ Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, f
 - **Gestionnaire de fichiers** : un clic droit y ouvre un dossier, ou celui d'un fichier.
 - **Association de fichiers** : proposé dans « Ouvrir avec » pour les types pris en charge, et choix de l'application par défaut depuis **Options**.
 - **Encodages respectés** : UTF-8, UTF-16, Windows-1252, fins de ligne LF et CRLF.
-- **Thèmes personnalisables** : couleurs, gras, italique et police du code, à partager dans un fichier `.luxtheme`. D'autres thèmes sont dans le dossier [themes](themes).
+- **Thèmes personnalisables** : couleurs, sélection, gras, italique et police du code, à partager dans un fichier `.luxtheme`. D'autres thèmes sont dans le dossier [themes](themes).
 - **Français et anglais** : la langue du système est reprise au démarrage et se change dans **Options**.
 - **Apparence** : 4 thèmes, fonds d'écran ou image personnelle, teinte et flou réglables. Le verre se désactive.
 
@@ -59,6 +75,9 @@ En ligne de commande : `black-lux fichier.conf` ou `black-lux dossier/`.
 | `Ctrl+Maj+F` | Rechercher et remplacer dans le dossier |
 | `Ctrl+E` | Aperçu côte à côte |
 | `Ctrl+B` | Afficher ou masquer les dossiers |
+| `Ctrl+Espace`, `Tab` | Proposer la fin d'un mot, l'accepter |
+| `Ctrl+Alt+F` | Replier ou déplier le bloc |
+| `Alt+0`, `Alt+Maj+0` | Tout replier, tout déplier |
 | `Ctrl+:` | Commenter la ligne |
 | `Ctrl+Maj+D` | Dupliquer la ligne |
 | `F9` | Trier les lignes |
@@ -100,6 +119,8 @@ Les codes `[MOD-NN]` des sources sont expliqués dans [docs/REFERENCES.md](docs/
 ## Limites actuelles
 
 - Fichiers de 20 Mo au plus.
+- Les fils et la complétion s'arrêtent à 300 000 caractères par fichier, la vérification à 400 000.
+- La vérification porte sur la syntaxe, pas sur les variables ou les types.
 - L'aperçu n'affiche pas encore les images et feuilles de style locales liées.
 - Le texte de l'aperçu ne se sélectionne pas : copiez-le depuis le code.
 - La recherche dans un dossier ignore les fichiers binaires, les liens symboliques et les dossiers `.git`, `node_modules`, `target`, `vendor` et assimilés.

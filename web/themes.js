@@ -57,7 +57,7 @@ export const couleurs = (r) => {
     "--sel": selection || `color-mix(in srgb,${accent} 32%,transparent)`, "--choix": selection || `color-mix(in srgb,${accent} 24%,transparent)`,
     "--tint": t.interface.fond, "--ink": t.interface.texte, "--soft": t.interface.discret, "--acc": accent,
     "--on": contraste(accent, "#111111") > contraste(accent, "#ffffff") ? "#111111" : "#ffffff",
-    "--police": pile(t.police),
+    "--police": pile(t.police), "--fl": t.mode === "clair" ? ".52" : ".8", "--surf": t.mode === "clair" ? "#ffffff" : "#151214", "--faute": t.mode === "clair" ? "#c81e2b" : "#ff6b62",
   };
   SYNTAXE.forEach(([cle], i) => {
     const { couleur, gras, italique } = t.syntaxe[cle];

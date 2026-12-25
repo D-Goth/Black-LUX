@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 0.7.0 — 25 décembre 2026
+
+- **Fils entre fonctions** : placez le curseur sur le nom d'une fonction, des fils de couleur la relient à ses utilisations dans le fichier. Tracé au choix dans la marge ou à travers le code, impact direct ou en chaîne, une couleur par fonction. Pour JavaScript, TypeScript, PHP, Python, Rust, Java, C++ et Go.
+- **Repli du code** : un bloc, tout le fichier, ou seulement ce qui n'est pas lié à la fonction choisie. Le repli fonctionne aussi dans les langages sans analyse, d'après l'indentation.
+- **Complétion** : mots du langage, du fichier et des fichiers ouverts du même langage. `Tab` accepte, `Ctrl+Espace` demande.
+- **Erreurs de syntaxe** soulignées pour JavaScript, JSON, CSS, HTML, XML, YAML, Python, PHP et Rust.
+- Nouveau menu **Code**, et réglages « Aide au code » dans **Options**. Tout se désactive.
+
 ## 0.6.0 — 25 décembre 2026
 
 - Couleur de sélection séparée de la couleur d'accent, dans **Options** et dans les thèmes. Sans choix, elle suit l'accent comme avant.

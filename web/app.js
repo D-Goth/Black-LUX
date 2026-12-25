@@ -1,5 +1,5 @@
 import { closeSearchPanel, openSearchPanel } from "./recherche.js";
-import { copyLineDown, creer, redo, selectAll, texteDe, toggleComment, trier, undo } from "./editeur.js";
+import { copyLineDown, creer, impact, isolable, isoler, redo, replierIci, selectAll, texteDe, toggleComment, toutReplier, trier, undo, unfoldAll } from "./editeur.js";
 import { LANGAGES, deviner, parNom } from "./langages.js";
 import { apercu, enHtml, genre } from "./apercu.js";
 import { assainir, feuilleCode } from "./impression.js";
@@ -87,6 +87,9 @@ const ed = creer({
   surChange: () => plusTard(),
   surCurseur: () => etatBarre(),
   surDefilement: () => vitre.suivre(ed.vue.scrollDOM),
+  surFautes: (l) => barreFautes(l),
+  voisins: () => [...docs.values()].filter((d) => d.id !== actif && d.etat && d.langage === D()?.langage).map((d) => d.etat.doc),
+  nomLangage: () => D()?.langage.nom,
 });
 const vitre = apercu($("vitre"));
 
@@ -178,6 +181,7 @@ async function activer(id) {
   if (id !== actif) {
     ranger();
     actif = id;
+    $("fautes").hidden = true;
     ed.vue.setState(d.etat);
     ed.options({ r: R, lectureSeule: d.lectureSeule });
     ed.vue.scrollDOM.scrollTop = d.defil;
@@ -798,7 +802,28 @@ function etatBarre() {
   $("fins").textContent = d.fins;
   $("encodage").textContent = d.encodage;
   $("langage").textContent = T(d.langage.nom);
+  const i = impact(s);
+  $("fil").hidden = !i;
+  if (i) {
+    $("fil").style.setProperty("--f", i.couleur);
+    const portee = i.noms.length ? T(i.chaine ? "impact en chaîne : {noms}" : "impact direct : {noms}", { noms: i.noms.join(", ") }) : "";
+    $("fil").textContent = [T("{nom}, {n} {n|utilisation|utilisations}", { nom: i.nom, n: i.n }), portee].filter(Boolean).join(" · ");
+    $("fil").title = $("fil").textContent;
+  }
 }
+
+// [AID-06]
+let premiereFaute = 0;
+function barreFautes(liste) {
+  $("fautes").hidden = !D() || !R.fautes || !liste.length;
+  if (!liste.length) return;
+  premiereFaute = liste[0].from;
+  $("fautes").textContent = T("{n} {n|erreur|erreurs} de syntaxe, ligne {l}", { n: liste.length, l: String(ed.vue.state.doc.lineAt(premiereFaute).number) });
+}
+$("fautes").onclick = () => {
+  ed.vue.dispatch({ selection: { anchor: Math.min(premiereFaute, ed.vue.state.doc.length) }, scrollIntoView: true });
+  ed.vue.focus();
+};
 
 // [AFF-04]
 function rendu() {
@@ -858,7 +883,11 @@ function apparence() {
   $("otaille").value = `${R.taille} px`;
   $("accent").value = couleurs(R)["--acc"];
   $("selection").value = selectionDe(R);
-  for (const k of ["verre", "retour", "numeros", "espaces", "recents", "majAuto", "arbreFichiers"]) $(k).checked = R[k];
+  for (const k of ["verre", "retour", "numeros", "espaces", "completion", "filsChaine", "filsTous", "recents", "majAuto", "arbreFichiers"]) $(k).checked = R[k];
+  $("controle").checked = R.fautes;
+  $("fils").value = R.fils;
+  for (const k of ["filsChaine", "filsTous"]) $(k).disabled = R.fils === "non";
+  if (!R.fautes) $("fautes").hidden = true;
   $("bretour").textContent = T(R.retour ? "Retour auto" : "Lignes longues");
   $("themes").replaceChildren(
     ...tousLesThemes().map(([k, t]) => {
@@ -1257,6 +1286,8 @@ function commandes() {
     ["Changer l'encodage…", "", choisirEncodage],
     ["Afficher ou masquer les dossiers", "Ctrl+B", () => regler({ lateral: !R.lateral })],
     ["Montrer ou masquer les fichiers dans l'arborescence", "", basculerFichiers],
+    ...(D() ? [["Replier ou déplier le bloc", "Ctrl+Alt+F", surVue(replierIci)], ["Tout replier", "Alt+0", surVue(toutReplier)], ["Tout déplier", "Alt+Maj+0", surVue(unfoldAll)]] : []),
+    ...(D() && isolable(ed.vue.state) ? [["Garder seulement ce qui est lié à la fonction", "", surVue(isoler)]] : []),
     ["Montrer ou masquer les espaces et tabulations", "", () => regler({ espaces: !R.espaces })],
     ...(D()?.chemin ? [["Ouvrir le dossier du fichier", "", () => montrer(D().chemin)]] : []),
     ["Activer ou couper le verre", "", () => regler({ verre: !R.verre })],
@@ -1341,6 +1372,19 @@ const MENUS = {
     ["Changer le langage…", "", choisirLangage, !D()], ["Changer l'encodage…", "", choisirEncodage, !D()], ["Palette de commandes", "Ctrl+P", () => palette()], null,
     ["Plein écran", "F11", pleinEcran],
   ],
+  Code: () => {
+    const non = !D();
+    const choisir = (r) => () => {
+      regler(r);
+      if (D()) ed.vue.focus();
+    };
+    const trace = (nom, v) => [nom, "", choisir({ fils: v }), R.fils === v];
+    return [
+      ["Replier ou déplier le bloc", "Ctrl+Alt+F", surVue(replierIci), non], ["Tout replier", "Alt+0", surVue(toutReplier), non], ["Tout déplier", "Alt+Maj+0", surVue(unfoldAll), non], ["Garder seulement ce qui est lié à la fonction", "", surVue(isoler), non || !isolable(ed.vue.state)], null,
+      trace("Fils dans la marge", "marge"), trace("Fils à travers le code", "code"), trace("Fils désactivés", "non"), null,
+      [R.filsChaine ? "Suivre seulement l'impact direct" : "Suivre l'impact en chaîne", "", choisir({ filsChaine: !R.filsChaine }), R.fils === "non"], [R.filsTous ? "Montrer seulement les fils de la fonction choisie" : "Montrer tous les fils", "", choisir({ filsTous: !R.filsTous }), R.fils === "non"],
+    ];
+  },
   Options: null,
 };
 const zoomer = (n) => regler({ taille: Math.min(28, Math.max(10, R.taille + n)) });
@@ -1541,7 +1585,9 @@ $("recents").onchange = () => {
   garderMaintenant();
 };
 $("arbreFichiers").onchange = () => basculerFichiers();
-for (const k of ["verre", "retour", "numeros", "espaces", "majAuto"]) $(k).onchange = () => regler({ [k]: $(k).checked });
+for (const k of ["verre", "retour", "numeros", "espaces", "completion", "filsChaine", "filsTous", "majAuto"]) $(k).onchange = () => regler({ [k]: $(k).checked });
+$("controle").onchange = () => regler({ fautes: $("controle").checked });
+$("fils").onchange = () => regler({ fils: $("fils").value });
 $("langue").onchange = () => {
   regler({ langue: $("langue").value || null });
   parler();
@@ -1643,7 +1689,7 @@ async function demarrer() {
   await Promise.race([Promise.allSettled(polices), new Promise((ok) => setTimeout(ok, 250))]);
   const depart = await invoke("demarrer");
   R = depart.reglages;
-  defauts = { theme: "nuit", fond: "cretes", verre: true, teinte: 58, teinteCode: 76, flou: 9, accent: null, selection: null, taille: 15, retour: false, numeros: true, espaces: false };
+  defauts = { theme: "nuit", fond: "cretes", verre: true, teinte: 58, teinteCode: 76, flou: 9, accent: null, selection: null, taille: 15, retour: false, numeros: true, espaces: false, completion: true, fautes: true, fils: "marge", filsChaine: false, filsTous: false };
   const image = await appeler("lire_fond");
   if (image?.byteLength) await importer(image).catch(() => {});
   if (R.fond === "perso" && !aPerso()) R.fond = "cretes";
