@@ -127,6 +127,120 @@ Affiche ou masque l'aperçu selon le type du fichier actif.
 function rendu() {
 ```
 
+## AID
+
+### AID-01
+
+Mots d'un texte et mots-clés d'un langage, gardés en mémoire tant que le texte ne change pas.
+
+`web/aide.js`
+
+```js
+const LIMITE = 300000;
+```
+
+### AID-02
+
+Propose la fin du mot : mots du fichier d'abord, puis du langage, puis des fichiers ouverts du même langage. Rien dans la prose, les commentaires et les chaînes, sauf avec Ctrl+Espace. Entrée n'accepte une proposition que si elle a été choisie avec les flèches, Tab accepte la première.
+
+`web/aide.js`
+
+```js
+const PROSE = new Set(["markdown", "xml", "json", "yaml"]);
+```
+
+### AID-03
+
+Langages dont l'analyse est assez fiable pour signaler une erreur, et tournures valides que l'analyseur ne reconnaît pas.
+
+`web/aide.js`
+
+```js
+const VERIFIES = new Set(["JavaScript", "JSON", "CSS", "HTML", "XML", "YAML", "Python", "PHP", "Rust"]);
+```
+
+### AID-04
+
+Une erreur par ligne, 20 au plus. Si une tournure connue pour tromper l'analyseur est rencontrée, rien n'est signalé dans le fichier.
+
+`web/aide.js`
+
+```js
+export function fautes(arbre, texte, nom) {
+```
+
+### AID-05
+
+Souligne les erreurs 0,7 seconde après la frappe et transmet leur nombre à la barre du bas.
+
+`web/aide.js`
+
+```js
+const POIDS = 400000;
+```
+
+### AID-06
+
+Nombre d'erreurs de syntaxe dans la barre du bas. Un clic mène à la première.
+
+`web/app.js`
+
+```js
+let premiereFaute = 0;
+```
+
+## ANA
+
+### ANA-01
+
+Noms donnés par les analyseurs aux fonctions, classes et identifiants, tous langages confondus.
+
+`web/analyse.js`
+
+```js
+const DEFINITIONS = new Set(["FunctionDeclaration", "FunctionDefinition", "MethodDeclaration", "ConstructorDec
+```
+
+### ANA-02
+
+Reconnaît une définition de fonction ou de méthode, son nom, son corps et sa classe.
+
+`web/analyse.js`
+
+```js
+function definition(n, lire) {
+```
+
+### ANA-03
+
+Reconnaît une utilisation : appel, fonction passée en argument, ou méthode avec l'objet sur lequel elle est appelée.
+
+`web/analyse.js`
+
+```js
+function usage(n, lire) {
+```
+
+### ANA-04
+
+Relie chaque utilisation à sa définition. Le lien est abandonné si deux fonctions portent le même nom, si une variable locale le masque, ou si l'objet d'une méthode est inconnu.
+
+`web/analyse.js`
+
+```js
+export function analyser(arbre, lire) {
+```
+
+### ANA-05
+
+Fonctions touchées, directement ou en chaîne, avec leur distance.
+
+`web/analyse.js`
+
+```js
+export function liees(f, chaine) {
+```
+
 ## APE
 
 ### APE-01
@@ -758,7 +872,7 @@ Crée l'éditeur CodeMirror et ses fonctions de pilotage.
 `web/editeur.js`
 
 ```js
-export function creer({ parent, surChange, surCurseur, surDefilement }) {
+export function creer({ parent, surChange, surCurseur, surDefilement, surFautes, voisins, nomLangage }) {
 ```
 
 ## ENC
@@ -951,6 +1065,58 @@ pub fn enregistrer(
 
 ```rust
 fn remplacer(chemin: &Path, octets: &[u8], meta: &Metadata) -> Resultat<()> {
+```
+
+## FIL
+
+### FIL-01
+
+Analyse le fichier en arrière-plan après une pause dans la frappe. Entre-temps, les positions suivent les modifications. Chaque fonction garde sa couleur tant que le fichier est ouvert.
+
+`web/fils.js`
+
+```js
+const LIMITE = 300000;
+```
+
+### FIL-02
+
+Fonction sous le curseur, fonction qui entoure le curseur, et fonctions dont les fils sont affichés.
+
+`web/fils.js`
+
+```js
+const fonctionsDe = (state) => state.field(analyse, false)?.fonctions ?? [];
+```
+
+### FIL-03
+
+Surligne les noms reliés et réserve la place des fils dans la marge.
+
+`web/fils.js`
+
+```js
+const marques = EditorView.decorations.compute([affichees], (state) => {
+```
+
+### FIL-04
+
+Dessine les fils, dans la marge ou à travers le code, et les boutons qui mènent aux utilisations hors de l'écran.
+
+`web/fils.js`
+
+```js
+const arrondi = (x) => Math.round(x * 10) / 10;
+```
+
+### FIL-05
+
+Réunit les fils pour l'éditeur selon les réglages, et résume l'impact pour la barre du bas.
+
+`web/fils.js`
+
+```js
+export const socle = [analyse, suivi];
 ```
 
 ## FON
@@ -1281,6 +1447,38 @@ Palette de recherche des fichiers et des commandes.
 
 ```js
 let source = [];
+```
+
+## PLI
+
+### PLI-01
+
+Repli d'après l'indentation, pour les langages sans analyse complète.
+
+`web/fils.js`
+
+```js
+const retrait = foldService.of((state, debut) => {
+```
+
+### PLI-02
+
+Calcule la partie repliable d'une fonction et applique un ensemble de replis en une fois.
+
+`web/fils.js`
+
+```js
+const plage = (state, f) => {
+```
+
+### PLI-03
+
+Replie le bloc sous le curseur, toutes les fonctions, ou celles qui ne sont pas liées à la fonction choisie.
+
+`web/fils.js`
+
+```js
+export function replierIci(vue) {
 ```
 
 ## RCH

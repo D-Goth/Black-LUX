@@ -14,12 +14,12 @@ const FRANCAIS = /[éèêàçùôîÉÀ«»…]|^(?:Assembleur|Texte)/;
 function sources() {
   const s = new Set(["Maj", "Ctrl+:"]);
   const html = lire("web/index.html").replace(/<svg.*?<\/svg>/gs, "").replace(/<datalist.*?<\/datalist>/gs, "");
-  const neutres = new Set(["Black L.U.X.", "Aa", ".*", "|ab|", "✕", "Langue / Language", "JetBrains Mono", "…", "Enter", "Escape", "Windows-1252", "dossier reste"]);
+  const neutres = new Set(["Black L.U.X.", "Aa", ".*", "|ab|", "✕", "Langue / Language", "JetBrains Mono", "…", "Enter", "Escape", "Windows-1252", "dossier reste", "Digit0", "Ctrl-Space", "ArrowDown", "ArrowUp", "PageDown", "PageUp", "JavaScript", "Python", "Rust", "ImportDeclaration", "Pattern"]);
   for (const m of html.split("<body>")[1].matchAll(/>([^<>]+)<|(?:title|aria-label|placeholder)="([^"]+)"/g)) {
     const t = m[1] ?? m[2];
     if (t.trim() && !neutres.has(t)) s.add(t);
   }
-  for (const f of ["app.js", "recherche.js", "editeur.js"]) {
+  for (const f of ["app.js", "recherche.js", "editeur.js", "aide.js", "fils.js"]) {
     const js = lire(`web/${f}`);
     parser.parse(js).iterate({
       enter(n) {
@@ -32,7 +32,7 @@ function sources() {
       },
     });
   }
-  for (const nom of ["Fichier", "Édition", "Affichage"]) s.add(nom);
+  for (const nom of ["Fichier", "Édition", "Affichage", "Code"]) s.add(nom);
   for (const [, nom] of [...INTERFACE, ...SYNTAXE]) s.add(nom);
   for (const t of Object.values(THEMES)) s.add(t.nom);
   for (const [nom] of Object.values(FONDS)) s.add(nom);

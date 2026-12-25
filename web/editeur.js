@@ -7,6 +7,8 @@ import { highlightSelectionMatches } from "@codemirror/search";
 import { tags as t } from "@lezer/highlight";
 import { T, locale } from "./langue.js";
 import { recherche } from "./recherche.js";
+import { completion, verification } from "./aide.js";
+import { fils, impact, isolable, isoler, repli, replierIci, socle, toutReplier, unfoldAll } from "./fils.js";
 
 const retour = new Compartment();
 const numeros = new Compartment();
@@ -14,6 +16,9 @@ const espaces = new Compartment();
 const langue = new Compartment();
 const lecture = new Compartment();
 const phrases = new Compartment();
+const trame = new Compartment();
+const saisie = new Compartment();
+const controle = new Compartment();
 const marge = [lineNumbers(), foldGutter(), highlightActiveLineGutter()];
 
 // [EDT-01]
@@ -60,11 +65,15 @@ export function trier(vue) {
   return true;
 }
 
-export { copyLineDown, redo, selectAll, toggleComment, undo };
+export { copyLineDown, impact, isolable, isoler, redo, replierIci, selectAll, toggleComment, toutReplier, undo, unfoldAll };
 
 // [EDT-04]
-export function creer({ parent, surChange, surCurseur, surDefilement }) {
+export function creer({ parent, surChange, surCurseur, surDefilement, surFautes, voisins, nomLangage }) {
+  const aide = completion(voisins);
+  const verif = verification(nomLangage, surFautes);
   const base = [
+    socle,
+    repli,
     EditorState.allowMultipleSelections.of(true),
     indentUnit.of("    "),
     highlightSpecialChars(),
@@ -92,9 +101,16 @@ export function creer({ parent, surChange, surCurseur, surDefilement }) {
     ]),
     EditorView.updateListener.of((m) => {
       if (m.docChanged) surChange();
-      if (m.docChanged || m.selectionSet) surCurseur();
+      if (m.docChanged || m.selectionSet || m.transactions.some((t) => t.effects.length)) surCurseur();
     }),
-    EditorView.domEventHandlers({ scroll: surDefilement }),
+    EditorView.domEventHandlers({
+      scroll: surDefilement,
+      keydown(e, v) {
+        if (e.code === "KeyF" && e.ctrlKey && e.altKey && !e.shiftKey) return replierIci(v);
+        if (e.code === "Digit0" && e.altKey && !e.ctrlKey) return e.shiftKey ? unfoldAll(v) || true : toutReplier(v) || true;
+        return false;
+      },
+    }),
   ];
   const vue = new EditorView({ parent, state: EditorState.create({ doc: "" }) });
 
@@ -105,7 +121,7 @@ export function creer({ parent, surChange, surCurseur, surDefilement }) {
       return EditorState.create({
         doc,
         selection: EditorSelection.cursor(Math.min(curseur, doc.length)),
-        extensions: [retour.of([]), numeros.of([]), espaces.of([]), lecture.of([]), phrases.of(phrasesTraduites()), langue.of(langage.charge()), base],
+        extensions: [retour.of([]), numeros.of([]), trame.of([]), saisie.of([]), controle.of([]), espaces.of([]), lecture.of([]), phrases.of(phrasesTraduites()), langue.of(langage.charge()), base],
       });
     },
     options({ r, lectureSeule }) {
@@ -113,6 +129,9 @@ export function creer({ parent, surChange, surCurseur, surDefilement }) {
         effects: [
           retour.reconfigure(r.retour ? EditorView.lineWrapping : []),
           numeros.reconfigure(r.numeros ? marge : []),
+          trame.reconfigure(fils(r)),
+          saisie.reconfigure(r.completion ? aide : []),
+          controle.reconfigure(r.fautes ? verif : []),
           espaces.reconfigure(r.espaces ? highlightWhitespace() : []),
           lecture.reconfigure(EditorState.readOnly.of(!!lectureSeule)),
           phrases.reconfigure(phrasesTraduites()),

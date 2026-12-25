@@ -174,6 +174,28 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .cm-editor .cm-nonmatchingBracket,.cm-editor.cm-focused .cm-nonmatchingBracket{background:none;outline:1px dashed var(--c4)}
 .cm-editor .cm-searchMatch{background:color-mix(in srgb,var(--c4) 34%,transparent);border-radius:3px}
 .cm-editor .cm-searchMatch-selected{background:color-mix(in srgb,var(--acc) 60%,transparent)}
+.fil{border-radius:4px;background:color-mix(in srgb,var(--f) 22%,transparent);box-shadow:0 2px 0 var(--f)}
+.fil.source{background:var(--f);box-shadow:none}
+.fil.source,.fil.source *{color:var(--surf)!important}
+.fil.loin{background:none;box-shadow:0 1px 0 color-mix(in srgb,var(--f) 70%,transparent)}
+.voie{pointer-events:none}
+svg.fils{position:absolute;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+svg.fils path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+svg.fils circle{fill:currentColor}
+.horsvue{position:absolute;right:20px;z-index:5;height:32px;padding:0 13px;border-radius:16px;border:1px solid var(--f);background:color-mix(in srgb,var(--tint) 94%,transparent);color:var(--ink);font-size:13px}
+.horsvue.haut{top:10px}.horsvue.bas{bottom:12px}
+#fil{overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--ink)}
+#fil::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--f)}
+#etat #fautes{color:var(--ink);flex:none}
+#fautes::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:var(--faute)}
+.cm-editor .cm-lintRange-error{background:none;text-decoration:underline wavy var(--faute) 1.5px;text-underline-offset:4px;padding:0}
+.cm-editor .cm-tooltip{background:color-mix(in srgb,var(--tint) 97%,var(--ink));border:1px solid var(--line);border-radius:9px;color:var(--ink);overflow:hidden;box-shadow:0 8px 24px #0005}
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul{font:inherit;font-family:var(--police);max-height:240px;padding:4px}
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul>li{padding:3px 10px;border-radius:6px}
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul>li[aria-selected]{background:var(--choix);color:var(--ink)}
+.cm-editor .cm-completionMatchedText{text-decoration:none;color:var(--acc)}
+.cm-editor .cm-completionDetail{color:var(--soft)}
+.cm-editor .cm-diagnostic-error{border-left:0;padding:7px 11px;font-family:Figtree,sans-serif}
 .cm-editor .cm-foldPlaceholder{background:var(--hov);border:0;color:var(--soft);padding:0 6px}
 .cm-editor .cm-panels{background:none;color:inherit;border:0;z-index:5}
 .cm-editor .cm-panels-top{border-bottom:1px solid var(--line)}

@@ -43,7 +43,7 @@
 <div id="fliste"></div>
 </section>
 </main>
-<footer id="etat" class="verre"><span id="position"></span><span id="longueur"></span><span class="large"></span><button id="bretour"></button><button id="fins" title="Changer les fins de ligne"></button><button id="encodage" title="Changer l'encodage"></button><button id="langage" title="Changer le langage"></button></footer>
+<footer id="etat" class="verre"><span id="position"></span><span id="longueur"></span><span id="fil" hidden></span><button id="fautes" title="Aller à la première erreur" hidden></button><span class="large"></span><button id="bretour"></button><button id="fins" title="Changer les fins de ligne"></button><button id="encodage" title="Changer l'encodage"></button><button id="langage" title="Changer le langage"></button></footer>
 </div>
 <section id="apparence" class="verre volet" hidden aria-label="Options">
 <h2>Thème</h2><div class="grille" id="themes"></div>
@@ -64,6 +64,13 @@
 <label>Retour à la ligne automatique<input type="checkbox" id="retour"></label>
 <label>Numéros de ligne<input type="checkbox" id="numeros"></label>
 <label>Espaces et tabulations visibles<input type="checkbox" id="espaces"></label>
+<h2>Aide au code</h2>
+<label>Proposer la fin des mots<input type="checkbox" id="completion"></label>
+<label>Signaler les erreurs de syntaxe<input type="checkbox" id="controle"></label>
+<label>Fils entre fonctions<select id="fils"><option value="marge">Dans la marge</option><option value="code">À travers le code</option><option value="non">Désactivés</option></select></label>
+<label>Suivre l'impact en chaîne<input type="checkbox" id="filsChaine"></label>
+<label>Montrer tous les fils<input type="checkbox" id="filsTous"></label>
+<p>Placez le curseur sur le nom d'une fonction pour la relier à ses utilisations dans le fichier.</p>
 <h2>Langue / Language</h2>
 <label>Langue<select id="langue"></select></label>
 <h2>Fichiers</h2>
