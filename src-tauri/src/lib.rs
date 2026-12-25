@@ -85,7 +85,8 @@ pub fn lancer() -> tauri::Result<()> {
         .setup(|app| {
             let config = app.path().app_config_dir()?;
             let donnees = app.path().app_local_data_dir()?;
-            let acces = Acces::charger(config.join("acces.json"));
+            let reglages: reglages::Reglages = stockage::lire_json(&config.join("reglages.json"));
+            let acces = Acces::charger(config.join("acces.json"), reglages.recents);
             let ici = std::env::current_dir().unwrap_or_default();
             let demandes = acces
                 .autoriser(&arguments(std::env::args(), &ici))
@@ -133,6 +134,7 @@ pub fn lancer() -> tauri::Result<()> {
             commandes::lire_version,
             commandes::garder_reglages,
             commandes::garder_session,
+            commandes::montrer_dossier,
             commandes::choisir_image,
             commandes::lire_fond,
             commandes::garder_fond,

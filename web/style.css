@@ -164,6 +164,8 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .cm-editor .cm-content{padding:12px 0;caret-color:var(--acc)}
 .cm-editor .cm-gutters{background:none;border:0;color:color-mix(in srgb,var(--ink) 48%,transparent);padding-left:6px}
 .cm-editor .cm-activeLineGutter{background:none;color:var(--acc)}
+.cm-editor .cm-highlightSpace{background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--ink) 38%,transparent) 1.2px,transparent 1.6px) no-repeat center/100% 100%}
+.cm-editor .cm-highlightTab{background:linear-gradient(color-mix(in srgb,var(--ink) 30%,transparent),color-mix(in srgb,var(--ink) 30%,transparent)) no-repeat 50% 55%/calc(100% - 6px) 1px}
 .cm-editor .cm-activeLine{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .cm-editor .cm-cursor{border-left:2px solid var(--acc)}
 .cm-editor .cm-selectionLayer .cm-selectionBackground,.cm-editor.cm-focused>.cm-scroller>.cm-selectionLayer .cm-selectionBackground{background:color-mix(in srgb,var(--acc) 32%,transparent)}

@@ -459,13 +459,14 @@ async function garderMaintenant() {
   clearTimeout(gardeur);
   if (!pret) return true;
   ranger();
-  const liste = [...docs.values()].filter((d) => d.etat || d.brouillon != null || !d.chemin || d.id === actif || d.groupe === LIBRE);
+  const texte = (d) => (d.etat ? d.etat.doc.length : d.brouillon?.length);
+  const liste = [...docs.values()].filter((d) => !R.recents ? (d.chemin ? modifie(d) : texte(d)) : d.etat || d.brouillon != null || !d.chemin || d.id === actif || d.groupe === LIBRE);
   const session = {
-    dossier: courant,
-    deplies: [...parcourir()].filter((n) => n.deplie).map((n) => n.chemin).slice(0, 200),
+    dossier: R.recents || estVirtuel(courant) ? courant : null,
+    deplies: !R.recents ? [] : [...parcourir()].filter((n) => n.deplie).map((n) => n.chemin).slice(0, 200),
     actif: liste.findIndex((d) => d.id === actif),
     onglets: liste.map((d) => ({
-      chemin: d.chemin, nom: d.nom, groupe: d.groupe, encodage: d.encodage, fins: d.fins, empreinte: d.empreinte, langage: d.langage.nom,
+      chemin: d.chemin, nom: d.nom, groupe: R.recents || estVirtuel(d.groupe) ? d.groupe : LIBRE, encodage: d.encodage, fins: d.fins, empreinte: d.empreinte, langage: d.langage.nom,
       brouillon: modifie(d) || !d.chemin ? (d.etat ? d.etat.doc.toString() : d.brouillon) : null,
       curseur: d.etat ? d.etat.selection.main.head : d.curseur,
       dernier: dernier.get(d.groupe) === d.id,
@@ -651,12 +652,13 @@ function nuancier(n) {
   });
   return el("div", { id: "nuances" }, ...presets, pastille(T("Autre couleur…"), !!actuelle && !NUANCES.includes(actuelle), autre, "…"), pastille(T("Sans couleur"), !actuelle, choisirCouleur(null), "✕"));
 }
+const montrer = (chemin) => appeler("montrer_dossier", { chemin });
 function menuDossier(e, n, racine) {
   e.preventDefault();
   const actualiser = async () => ((await charger(n)) && n.chemin === courant ? choisir(n) : peindre());
   derouler(e, n.classeur
     ? [nuancier(n), null, ["Renommer…", "", () => renommerClasseur(n)], ["Ajouter des fichiers…", "", () => remplirClasseur(n)], null, ["Supprimer ce dossier", "", () => supprimerClasseur(n)]]
-    : [nuancier(n), null, ["Rechercher dans ce dossier", "", () => ouvrirFouille(n.chemin)], ["Actualiser", "", actualiser], ...(racine ? [["Retirer de la liste", "", () => retirerRacine(n)]] : [])]);
+    : [nuancier(n), null, ["Rechercher dans ce dossier", "", () => ouvrirFouille(n.chemin)], ["Actualiser", "", actualiser], ["Ouvrir dans le gestionnaire de fichiers", "", () => montrer(n.chemin)], ...(racine ? [["Retirer de la liste", "", () => retirerRacine(n)]] : [])]);
 }
 
 // [CLA-01]
@@ -756,6 +758,7 @@ function menuFichier(e, d, f, n) {
     ...virtuels.filter((v) => v !== ici).map((v) => [T("Ranger dans « {nom} »", { nom: v.nom }), "", () => rangerDans(cible(), v)]),
     ["Ranger dans un nouveau dossier…", "", () => rangerDans(cible(), null)],
     ...(ici && chemin ? [[T("Retirer de « {nom} »", { nom: ici.nom }), "", () => sortir(ici, chemin)]] : []),
+    ...(chemin ? [null, ["Ouvrir le dossier du fichier", "", () => montrer(chemin)]] : []),
     ...(d ? [null, ["Fermer l'onglet", "Ctrl+W", () => fermerOnglet(d.id)]] : []),
   ]);
 }
@@ -854,7 +857,7 @@ function apparence() {
   $("oflou").value = R.flou || T("aucun");
   $("otaille").value = `${R.taille} px`;
   $("accent").value = couleurs(R)["--acc"];
-  for (const k of ["verre", "retour", "numeros", "majAuto", "arbreFichiers"]) $(k).checked = R[k];
+  for (const k of ["verre", "retour", "numeros", "espaces", "recents", "majAuto", "arbreFichiers"]) $(k).checked = R[k];
   $("bretour").textContent = T(R.retour ? "Retour auto" : "Lignes longues");
   $("themes").replaceChildren(
     ...tousLesThemes().map(([k, t]) => {
@@ -1250,6 +1253,8 @@ function commandes() {
     ["Changer l'encodage…", "", choisirEncodage],
     ["Afficher ou masquer les dossiers", "Ctrl+B", () => regler({ lateral: !R.lateral })],
     ["Montrer ou masquer les fichiers dans l'arborescence", "", basculerFichiers],
+    ["Montrer ou masquer les espaces et tabulations", "", () => regler({ espaces: !R.espaces })],
+    ...(D()?.chemin ? [["Ouvrir le dossier du fichier", "", () => montrer(D().chemin)]] : []),
     ["Activer ou couper le verre", "", () => regler({ verre: !R.verre })],
     ["Retour à la ligne automatique", "", () => regler({ retour: !R.retour })],
     ["Vérifier les mises à jour", "", () => verifierMaj(false)],
@@ -1327,7 +1332,7 @@ const MENUS = {
     ];
   },
   Affichage: () => [
-    [R.lateral ? "Masquer les dossiers" : "Afficher les dossiers", "Ctrl+B", () => regler({ lateral: !R.lateral })], [R.arbreFichiers ? "Masquer les fichiers dans l'arborescence" : "Montrer les fichiers dans l'arborescence", "", basculerFichiers], ["Aperçu côte à côte", "Ctrl+E", basculerApercu, !(D() && genre(D().nom, D().langage.nom))], [R.retour ? "Laisser les lignes longues" : "Retour à la ligne automatique", "", () => regler({ retour: !R.retour })], null,
+    [R.lateral ? "Masquer les dossiers" : "Afficher les dossiers", "Ctrl+B", () => regler({ lateral: !R.lateral })], [R.arbreFichiers ? "Masquer les fichiers dans l'arborescence" : "Montrer les fichiers dans l'arborescence", "", basculerFichiers], ["Aperçu côte à côte", "Ctrl+E", basculerApercu, !(D() && genre(D().nom, D().langage.nom))], [R.retour ? "Laisser les lignes longues" : "Retour à la ligne automatique", "", () => regler({ retour: !R.retour })], [R.espaces ? "Masquer les espaces et tabulations" : "Montrer les espaces et tabulations", "", () => regler({ espaces: !R.espaces })], null,
     ["Agrandir le texte", "Ctrl++", () => zoomer(1)], ["Réduire le texte", "Ctrl+-", () => zoomer(-1)], null,
     ["Changer le langage…", "", choisirLangage, !D()], ["Changer l'encodage…", "", choisirEncodage, !D()], ["Palette de commandes", "Ctrl+P", () => palette()], null,
     ["Plein écran", "F11", pleinEcran],
@@ -1526,8 +1531,12 @@ for (const [id, action] of Object.entries(clic)) $(id).onclick = action;
 for (const k of ["teinte", "teinteCode", "taille"]) $(k).oninput = () => regler({ [k]: +$(k).value });
 $("flou").onchange = () => regler({ flou: +$("flou").value });
 $("accent").onchange = () => regler({ accent: $("accent").value });
+$("recents").onchange = () => {
+  regler({ recents: $("recents").checked });
+  garderMaintenant();
+};
 $("arbreFichiers").onchange = () => basculerFichiers();
-for (const k of ["verre", "retour", "numeros", "majAuto"]) $(k).onchange = () => regler({ [k]: $(k).checked });
+for (const k of ["verre", "retour", "numeros", "espaces", "majAuto"]) $(k).onchange = () => regler({ [k]: $(k).checked });
 $("langue").onchange = () => {
   regler({ langue: $("langue").value || null });
   parler();
@@ -1629,7 +1638,7 @@ async function demarrer() {
   await Promise.race([Promise.allSettled(polices), new Promise((ok) => setTimeout(ok, 250))]);
   const depart = await invoke("demarrer");
   R = depart.reglages;
-  defauts = { theme: "nuit", fond: "cretes", verre: true, teinte: 58, teinteCode: 76, flou: 9, accent: null, taille: 15, retour: false, numeros: true };
+  defauts = { theme: "nuit", fond: "cretes", verre: true, teinte: 58, teinteCode: 76, flou: 9, accent: null, taille: 15, retour: false, numeros: true, espaces: false };
   const image = await appeler("lire_fond");
   if (image?.byteLength) await importer(image).catch(() => {});
   if (R.fond === "perso" && !aPerso()) R.fond = "cretes";

@@ -1,5 +1,5 @@
 import { Compartment, EditorSelection, EditorState, Text } from "@codemirror/state";
-import { EditorView, crosshairCursor, drawSelection, dropCursor, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, rectangularSelection } from "@codemirror/view";
+import { EditorView, crosshairCursor, drawSelection, dropCursor, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, highlightWhitespace, keymap, lineNumbers, rectangularSelection } from "@codemirror/view";
 import { copyLineDown, redo, selectAll, undo, defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from "@codemirror/commands";
 import { HighlightStyle, bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
@@ -10,6 +10,7 @@ import { recherche } from "./recherche.js";
 
 const retour = new Compartment();
 const numeros = new Compartment();
+const espaces = new Compartment();
 const langue = new Compartment();
 const lecture = new Compartment();
 const phrases = new Compartment();
@@ -104,7 +105,7 @@ export function creer({ parent, surChange, surCurseur, surDefilement }) {
       return EditorState.create({
         doc,
         selection: EditorSelection.cursor(Math.min(curseur, doc.length)),
-        extensions: [retour.of([]), numeros.of([]), lecture.of([]), phrases.of(phrasesTraduites()), langue.of(langage.charge()), base],
+        extensions: [retour.of([]), numeros.of([]), espaces.of([]), lecture.of([]), phrases.of(phrasesTraduites()), langue.of(langage.charge()), base],
       });
     },
     options({ r, lectureSeule }) {
@@ -112,6 +113,7 @@ export function creer({ parent, surChange, surCurseur, surDefilement }) {
         effects: [
           retour.reconfigure(r.retour ? EditorView.lineWrapping : []),
           numeros.reconfigure(r.numeros ? marge : []),
+          espaces.reconfigure(r.espaces ? highlightWhitespace() : []),
           lecture.reconfigure(EditorState.readOnly.of(!!lectureSeule)),
           phrases.reconfigure(phrasesTraduites()),
         ],

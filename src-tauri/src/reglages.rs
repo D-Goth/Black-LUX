@@ -26,6 +26,8 @@ pub struct Reglages {
     pub couleurs: BTreeMap<String, String>,
     pub classeurs: Vec<Classeur>,
     pub langue: Option<String>,
+    pub recents: bool,
+    pub espaces: bool,
 }
 
 // [REG-03]
@@ -67,6 +69,8 @@ impl Default for Reglages {
             couleurs: BTreeMap::new(),
             classeurs: Vec::new(),
             langue: None,
+            recents: true,
+            espaces: false,
         }
     }
 }

@@ -17,7 +17,14 @@ pub struct Droits {
 pub struct Acces {
     droits: Mutex<Droits>,
     fermes: Mutex<BTreeSet<PathBuf>>,
+    memoire: Mutex<Memoire>,
     registre: PathBuf,
+}
+
+// [ACC-08]
+struct Memoire {
+    recents: bool,
+    brouillons: BTreeSet<PathBuf>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]
@@ -28,11 +35,15 @@ pub struct Ouvertures {
 
 impl Acces {
     // [ACC-02]
-    pub fn charger(registre: PathBuf) -> Self {
+    pub fn charger(registre: PathBuf, recents: bool) -> Self {
         let mut droits: Droits = stockage::lire_json(&registre);
         droits.dossiers.retain(|d| d.is_dir());
         droits.fichiers.retain(|f| f.is_file());
         Self {
+            memoire: Mutex::new(Memoire {
+                recents,
+                brouillons: droits.fichiers.clone(),
+            }),
             droits: Mutex::new(droits),
             fermes: Mutex::default(),
             registre,
@@ -41,6 +52,52 @@ impl Acces {
 
     fn droits(&self) -> MutexGuard<'_, Droits> {
         self.droits.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn memoire(&self) -> MutexGuard<'_, Memoire> {
+        self.memoire.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn garder(&self, droits: &Droits) -> Resultat<()> {
+        let memoire = self.memoire();
+        if memoire.recents {
+            return stockage::ecrire_json(&self.registre, droits);
+        }
+        let reduits = Droits {
+            dossiers: BTreeSet::new(),
+            fichiers: memoire
+                .brouillons
+                .iter()
+                .filter(|f| couvert(droits, f))
+                .cloned()
+                .collect(),
+            epingles: droits.epingles.clone(),
+        };
+        stockage::ecrire_json(&self.registre, &reduits)
+    }
+
+    pub fn retenir(&self, recents: bool) -> Resultat<()> {
+        let droits = self.droits();
+        if std::mem::replace(&mut self.memoire().recents, recents) == recents {
+            return Ok(());
+        }
+        self.garder(&droits)
+    }
+
+    pub fn brouillons(&self, chemins: BTreeSet<PathBuf>) -> Resultat<()> {
+        let droits = self.droits();
+        let mut memoire = self.memoire();
+        if memoire.brouillons == chemins {
+            return Ok(());
+        }
+        memoire.brouillons = chemins;
+        let recents = memoire.recents;
+        drop(memoire);
+        if recents {
+            Ok(())
+        } else {
+            self.garder(&droits)
+        }
     }
 
     // [ACC-03]
@@ -64,7 +121,7 @@ impl Acces {
                 ouvertures.fichiers.push(reel);
             }
         }
-        stockage::ecrire_json(&self.registre, &*droits)?;
+        self.garder(&droits)?;
         Ok(ouvertures)
     }
 
@@ -84,13 +141,13 @@ impl Acces {
         let mut droits = self.droits();
         droits.fichiers.remove(chemin);
         droits.epingles.insert(chemin.to_path_buf());
-        stockage::ecrire_json(&self.registre, &*droits)
+        self.garder(&droits)
     }
 
     pub fn detacher(&self, chemin: &Path) -> Resultat<()> {
         let mut droits = self.droits();
         droits.epingles.remove(chemin);
-        stockage::ecrire_json(&self.registre, &*droits)
+        self.garder(&droits)
     }
 
     pub fn epingles(&self) -> Vec<PathBuf> {
@@ -104,7 +161,7 @@ impl Acces {
         if droits.fichiers.remove(chemin) {
             self.fermes().insert(chemin.to_path_buf());
         }
-        stockage::ecrire_json(&self.registre, &*droits)
+        self.garder(&droits)
     }
 
     fn fermes(&self) -> MutexGuard<'_, BTreeSet<PathBuf>> {
@@ -149,7 +206,7 @@ mod tests {
         fs::create_dir(base.join("ouvert")).unwrap();
         fs::write(base.join("ouvert/a.txt"), "a").unwrap();
         fs::write(base.join("secret.txt"), "s").unwrap();
-        let acces = Acces::charger(base.join("acces.json"));
+        let acces = Acces::charger(base.join("acces.json"), true);
         (t, acces, base)
     }
 
@@ -217,11 +274,35 @@ mod tests {
         acces.retirer(&base.join("ouvert")).unwrap();
         assert!(acces.verifier(&f).is_ok());
         fs::remove_file(&f).unwrap();
-        let relu = Acces::charger(base.join("acces.json"));
+        let relu = Acces::charger(base.join("acces.json"), true);
         assert_eq!(relu.epingles(), std::slice::from_ref(&f));
         relu.detacher(&f).unwrap();
         fs::write(&f, "a").unwrap();
         assert!(relu.verifier(&f).is_err());
+    }
+
+    #[test]
+    fn sans_memoire_seuls_les_brouillons_et_les_fichiers_ranges_restent() {
+        let (_t, acces, base) = decor();
+        let (a, b) = (base.join("ouvert/a.txt"), base.join("ouvert/b.txt"));
+        fs::write(&b, "b").unwrap();
+        acces
+            .autoriser(&[base.join("ouvert"), base.join("secret.txt")])
+            .unwrap();
+        acces.epingler(&b).unwrap();
+        acces.retenir(false).unwrap();
+        let dehors = PathBuf::from("/ailleurs/x.txt");
+        acces
+            .brouillons(BTreeSet::from([a.clone(), dehors]))
+            .unwrap();
+        assert!(acces.verifier(&base.join("secret.txt")).is_ok());
+        let relu = Acces::charger(base.join("acces.json"), false);
+        assert_eq!(relu.liste().dossiers, Vec::<PathBuf>::new());
+        assert_eq!(relu.liste().fichiers, std::slice::from_ref(&a));
+        assert_eq!(relu.epingles(), std::slice::from_ref(&b));
+        acces.retenir(true).unwrap();
+        let relu = Acces::charger(base.join("acces.json"), true);
+        assert_eq!(relu.liste().dossiers, [base.join("ouvert")]);
     }
 
     #[test]
@@ -230,7 +311,7 @@ mod tests {
         acces.autoriser(&[base.join("ouvert")]).unwrap();
         acces.retirer(&base.join("ouvert")).unwrap();
         assert!(acces.verifier(&base.join("ouvert/a.txt")).is_err());
-        let relu = Acces::charger(base.join("acces.json"));
+        let relu = Acces::charger(base.join("acces.json"), true);
         assert_eq!(relu.liste(), Ouvertures::default());
     }
 }

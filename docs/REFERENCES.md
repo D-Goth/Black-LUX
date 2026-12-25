@@ -22,7 +22,7 @@ Relit la liste au démarrage et retire ce qui n'existe plus.
 `src-tauri/src/acces.rs`
 
 ```rust
-pub fn charger(registre: PathBuf) -> Self {
+pub fn charger(registre: PathBuf, recents: bool) -> Self {
 ```
 
 ### ACC-03
@@ -73,6 +73,16 @@ Garde l'accès à un fichier rangé dans un dossier de Black L.U.X., même si so
 
 ```rust
 pub fn epingler(&self, chemin: &Path) -> Resultat<()> {
+```
+
+### ACC-08
+
+Ce qui est écrit sur le disque. Si l'utilisateur ne veut pas retenir ses fichiers et dossiers, seuls restent les fichiers aux modifications non enregistrées et ceux rangés dans un dossier créé. Les accès de la session en cours ne changent pas.
+
+`src-tauri/src/acces.rs`
+
+```rust
+struct Memoire {
 ```
 
 ## AFF
@@ -502,7 +512,7 @@ Enregistre les réglages et la session.
 `src-tauri/src/commandes.rs`
 
 ```rust
-pub async fn garder_reglages(lieux: State<'_, Lieux>, reglages: Reglages) -> Resultat<()> {
+pub async fn garder_reglages(
 ```
 
 ### CMD-08
@@ -603,6 +613,16 @@ Attache ou détache un fichier rangé.
 
 ```rust
 pub async fn epingler(acces: State<'_, Acces>, chemin: PathBuf) -> Resultat<()> {
+```
+
+### CMD-18
+
+Ouvre un dossier dans le gestionnaire de fichiers du système, ou le dossier d'un fichier. Le chemin doit déjà être autorisé. Le séparateur final évite que Windows lance un programme du même nom que le dossier.
+
+`src-tauri/src/commandes.rs`
+
+```rust
+pub async fn montrer_dossier(acces: State<'_, Acces>, chemin: PathBuf) -> Resultat<()> {
 ```
 
 ## DEF
