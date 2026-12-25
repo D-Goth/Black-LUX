@@ -1689,6 +1689,16 @@ Traduit un thème en variables CSS.
 export const pile = (police) => `${police ? `"${police}",` : ""}"JetBrains Mono",Consolas,monospace`;
 ```
 
+### THM-05
+
+Couleur de sélection : texte sélectionné, dossier actif, ligne choisie dans un menu ou dans la palette. Elle vient des options, puis du thème, sinon d'un mélange de l'accent et du fond.
+
+`web/themes.js`
+
+```js
+const melanger = (a, b, part) => `#${composantes(a).map((x, i) => Math.round(x * part + composantes(b)[i] * (1
+```
+
 ## TRD
 
 ### TRD-01

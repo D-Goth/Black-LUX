@@ -36,6 +36,8 @@ struct Interface {
     texte: Couleur,
     discret: Couleur,
     accent: Couleur,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    selection: Option<Couleur>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -262,6 +264,18 @@ mod tests {
         assert!(c.lister().is_empty());
         c.importer(&f).unwrap();
         assert_eq!(c.lister()[0].theme, theme);
+    }
+
+    #[test]
+    fn la_selection_est_facultative_et_controlee() {
+        let mut m = modele();
+        let sans: Theme = serde_json::from_value(m.clone()).unwrap();
+        assert!(!serde_json::to_string(&sans).unwrap().contains("selection"));
+        m["interface"]["selection"] = "#49483E".into();
+        let avec: Theme = serde_json::from_value(m.clone()).unwrap();
+        assert!(serde_json::to_string(&avec).unwrap().contains("#49483e"));
+        m["interface"]["selection"] = "url(x)".into();
+        assert!(serde_json::from_value::<Theme>(m).is_err());
     }
 
     #[test]
