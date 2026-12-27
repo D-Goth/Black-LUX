@@ -6,6 +6,8 @@
 
 Un éditeur de texte léger pour Linux et Windows, avec coloration syntaxique, fond d'écran et verre fumé. Il montre et il édite, il n'exécute rien : ce n'est pas un IDE.
 
+**[Site](https://lux.black-lab.fr)** · **[Télécharger](https://github.com/D-Goth/Black-LUX/releases/latest)** · [Journal des versions](CHANGELOG.md)
+
 ![Fenêtre principale de Black L.U.X.](docs/apercu.png)
 
 > En développement. Gardez une copie de vos fichiers importants.
